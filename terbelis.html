@@ -1,0 +1,2521 @@
+<!doctype html>
+<html lang="kk" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Физика Көмекшісі</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.6); }
+    }
+    
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes wave {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    
+    @keyframes pendulum {
+      0%, 100% { transform: rotate(var(--angle)); }
+      50% { transform: rotate(calc(var(--angle) * -1)); }
+    }
+    
+    @keyframes spring-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(var(--amplitude)); }
+    }
+    
+    .float-animation { animation: float 3s ease-in-out infinite; }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .slide-in { animation: slide-in 0.5s ease-out forwards; }
+    .fade-up { animation: fade-up 0.6s ease-out forwards; }
+    
+    .nav-item {
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .nav-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 3px;
+      background: linear-gradient(to bottom, #3b82f6, #60a5fa);
+      transform: scaleY(0);
+      transition: transform 0.3s ease;
+    }
+    
+    .nav-item:hover::before, .nav-item.active::before {
+      transform: scaleY(1);
+    }
+    
+    .nav-item:hover, .nav-item.active {
+      background: linear-gradient(to right, rgba(59, 130, 246, 0.1), transparent);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.2);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+    }
+    
+    .formula-card {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-left: 4px solid #3b82f6;
+    }
+    
+    .input-field {
+      transition: all 0.3s ease;
+      border: 2px solid #e2e8f0;
+    }
+    
+    .input-field:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .wave-bg {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 50%, #93c5fd 100%);
+    }
+    
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+    }
+    
+    .simulation-canvas {
+      background: linear-gradient(to bottom, #f0f9ff, #e0f2fe);
+      border-radius: 16px;
+    }
+    
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #60a5fa; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-blue-50 via-white to-sky-50">
+  <div id="app" class="h-full flex overflow-hidden">
+   <!-- Sidebar Navigation -->
+   <aside class="w-64 bg-white shadow-xl flex flex-col border-r border-blue-100 flex-shrink-0">
+    <div class="p-6 border-b border-blue-100">
+     <h1 id="site-title" class="text-xl font-bold bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">Есептеуге көмек</h1>
+     <p class="text-sm text-gray-500 mt-1"> • Физика</p>
+    </div>
+    <nav class="flex-1 py-4 overflow-y-auto">
+     <div class="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+      Физика бөлімдері
+     </div><!-- Active Section -->
+     <div id="nav-oscillations" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 active" onclick="showSection('main')">
+      <span class="text-lg">〰️</span> <span class="font-semibold text-blue-600">Тербелістер және толқындар</span>
+     </div><!-- Other Physics Sections -->
+     <div id="nav-mechanics" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 opacity-50" onclick="showComingSoon()">
+      <span class="text-lg">⚙️</span> <span class="font-semibold text-gray-400">Кинематика</span>
+     </div>
+     <div id="nav-thermodynamics" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 opacity-50" onclick="showComingSoon()">
+      <span class="text-lg">💥</span> <span class="font-semibold text-gray-400">Динамика негіздері</span>
+     </div>
+     <div id="nav-electricity" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 opacity-50" onclick="showComingSoon()">
+      <span class="text-lg">🔁</span> <span class="font-semibold text-gray-400">Сақталу заңдары</span>
+     </div>
+     <div id="nav-optics" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 opacity-50" onclick="showComingSoon()">
+      <span class="text-lg">⚛️</span> <span class="font-semibold text-gray-400">Атом құрылысы</span>
+     </div>
+     <div id="nav-quantum" class="nav-item px-4 py-3 cursor-pointer flex items-center gap-3 opacity-50" onclick="showComingSoon()">
+      <span class="text-lg">🌌</span> <span class="font-semibold text-gray-400">Астраномия</span>
+     </div>
+    </nav>
+    <div class="p-4 border-t border-blue-100">
+     <div class="text-xs text-gray-400 text-center">
+      © Физика көмекшісі
+     </div>
+    </div>
+   </aside><!-- Main Content -->
+   <main class="flex-1 overflow-y-auto">
+    <!-- Main Section -->
+    <section id="section-main" class="p-8">
+     <div class="max-w-6xl mx-auto">
+      <header class="mb-8 fade-up">
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">Тербелістер және толқындар</h2>
+       <p class="text-gray-600">Бұл бөлімде сіз тербелістер және толқындар туралы формулаларды есептей аласыз</p>
+      </header>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+       <div class="card-hover bg-white rounded-2xl p-6 shadow-lg cursor-pointer border border-blue-100" onclick="showSection('calculator')" style="animation-delay: 0.1s">
+        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-2xl text-white mb-4 float-animation">
+         🧮
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Есептеуіш</h3>
+        <p class="text-gray-600 text-sm">Формулалар бойынша есептеу, графиктер құру және қадамдық шешім алу</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+         <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">Мат. маятник</span> <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">Серіппелі</span> <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">Томсон</span>
+        </div>
+       </div>
+       <div class="card-hover bg-white rounded-2xl p-6 shadow-lg cursor-pointer border border-blue-100" onclick="showSection('theory')" style="animation-delay: 0.2s">
+        <div class="w-14 h-14 bg-gradient-to-br from-sky-500 to-cyan-500 rounded-xl flex items-center justify-center text-2xl text-white mb-4 float-animation">
+         📚
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Теориялық бөлім</h3>
+        <p class="text-gray-600 text-sm">Тербелістер мен толқындар туралы негізгі теория және анықтамалар</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+         <span class="text-xs bg-sky-100 text-sky-700 px-2 py-1 rounded-full">Анықтамалар</span> <span class="text-xs bg-sky-100 text-sky-700 px-2 py-1 rounded-full">Заңдар</span>
+        </div>
+       </div>
+       <div class="card-hover bg-white rounded-2xl p-6 shadow-lg cursor-pointer border border-blue-100" onclick="showSection('lab')" style="animation-delay: 0.3s">
+        <div class="w-14 h-14 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center text-2xl text-white mb-4 float-animation">
+         🔬
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Зертханалық жұмыс</h3>
+        <p class="text-gray-600 text-sm">Интерактивті симуляциялар және тәжірибелер жүргізу</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+         <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full">Маятниктер</span> <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full">Толқындар</span>
+        </div>
+       </div>
+       <div class="card-hover bg-white rounded-2xl p-6 shadow-lg cursor-pointer border border-blue-100" onclick="showSection('quiz')" style="animation-delay: 0.4s">
+        <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center text-2xl text-white mb-4 float-animation">
+         ⏱️
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">ПысықTime</h3>
+        <p class="text-gray-600 text-sm">Өз біліміңді сынап көр</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+         <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">Тест</span> <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">Сәйкестендіру</span>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- Calculator Section -->
+    <section id="section-calculator" class="p-8 hidden">
+     <div class="max-w-6xl mx-auto">
+      <button onclick="showSection('main')" class="mb-6 flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors"> <span>←</span> Артқа </button>
+      <header class="mb-8">
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">🧮 Формулалар есептеуіші</h2>
+       <p class="text-gray-600">Категорияны таңдап, формуланы есептеңіз</p>
+      </header><!-- Formula Categories -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+       <div class="lg:col-span-1 space-y-3">
+        <h3 class="font-bold text-gray-700 mb-4">📂 Категориялар</h3>
+        <div class="formula-category bg-white rounded-xl p-4 shadow cursor-pointer border-2 border-blue-500" onclick="selectCategory('math-pendulum')">
+         <div class="flex items-center gap-3">
+          <span class="text-2xl">🎯</span>
+          <div>
+           <div class="font-semibold text-gray-800">
+            Математикалық маятник
+           </div>
+           <div class="text-xs text-gray-500">
+            T, ν, l, A формулалары
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="formula-category bg-white rounded-xl p-4 shadow cursor-pointer border-2 border-transparent hover:border-blue-300" onclick="selectCategory('spring-pendulum')">
+         <div class="flex items-center gap-3">
+          <span class="text-2xl">🔩</span>
+          <div>
+           <div class="font-semibold text-gray-800">
+            Серіппелі маятник
+           </div>
+           <div class="text-xs text-gray-500">
+            T, ν, m, k формулалары
+           </div>
+          </div>
+         </div>
+        </div>
+<div class="formula-category bg-white rounded-xl p-4 shadow cursor-pointer border" onclick="selectCategory('oscillation')">
+ <div class="flex items-center gap-3">
+  <span class="text-2xl">〰️</span>
+  <div>
+   <div class="font-semibold text-gray-800">
+    Тербеліс теңдеуі
+   </div>
+   <div class="text-xs text-gray-500">
+    sin және cos графигі
+   </div>
+  </div>
+ </div>
+</div>
+
+        <div class="formula-category bg-white rounded-xl p-4 shadow cursor-pointer border-2 border-transparent hover:border-blue-300" onclick="selectCategory('thomson')">
+         <div class="flex items-center gap-3">
+          <span class="text-2xl">⚡</span>
+          <div>
+           <div class="font-semibold text-gray-800">
+            Томсон формуласы
+           </div>
+           <div class="text-xs text-gray-500">
+            LC-контур формулалары
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="formula-category bg-white rounded-xl p-4 shadow cursor-pointer border-2 border-transparent hover:border-blue-300" onclick="selectCategory('waves')">
+         <div class="flex items-center gap-3">
+          <span class="text-2xl">🌊</span>
+          <div>
+           <div class="font-semibold text-gray-800">
+            Толқын теңдеулері
+           </div>
+           <div class="text-xs text-gray-500">
+            λ, v, T формулалары
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Formula List & Calculator -->
+       <div class="lg:col-span-3">
+        <div id="formula-container" class="bg-white rounded-2xl p-6 shadow-lg">
+         <div id="formula-list" class="mb-6">
+          <!-- Math Pendulum Formulas -->
+          <div id="formulas-math-pendulum">
+           <h4 class="font-bold text-lg text-gray-800 mb-4">Математикалық маятник формулалары</h4>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('mp-period')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              T = 2π√(l/g)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Период есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('mp-frequency')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              ν = 1/(2π)√(g/l)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Жиілік есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('mp-length')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              l = gT²/(4π²)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Жіп ұзындығы
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('mp-gravity')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              g = 4π²l/T²
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Еркін түсу үдеуі
+             </div>
+            </div>
+           </div>
+          </div><!-- Spring Pendulum Formulas -->
+          <div id="formulas-spring-pendulum" class="hidden">
+           <h4 class="font-bold text-lg text-gray-800 mb-4">Серіппелі маятник формулалары</h4>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('sp-period')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              T = 2π√(m/k)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Период есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('sp-frequency')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              ν = 1/(2π)√(k/m)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Жиілік есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('sp-mass')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              m = kT²/(4π²)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Жүк массасы
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('sp-stiffness')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              k = 4π²m/T²
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Серіппе қатаңдығы
+             </div>
+            </div>
+           </div>
+          </div>
+<!-- Oscillation -->
+<div id="formulas-oscillation"  class="hidden">
+           <h4 class="font-bold text-lg text-gray-800 mb-4">Тербеліс тендеулері формулалары</h4>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('osc-sin')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              x = A·sin(ωt + φ)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              sin тербеліс             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('osc-cos')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              x = A·cos(ωt + φ)
+             </div> <div class="text-sm text-gray-600 mt-1">
+               cos тербеліс             
+               </div>
+             </div>
+            </div>
+          </div><!-- Thomson Formulas -->
+          <div id="formulas-thomson" class="hidden">
+           <h4 class="font-bold text-lg text-gray-800 mb-4">Томсон формуласы (LC-контур)</h4>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('th-period')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              T = 2π√(LC)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Период есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('th-frequency')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              ν = 1/(2π√(LC))
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Жиілік есептеу
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('th-inductance')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              L = T²/(4π²C)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Индуктивтілік
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('th-capacitance')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              C = T²/(4π²L)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Сыйымдылық
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('th-omega')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              ω = 1/√(LC)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Циклдық жиілік
+             </div>
+            </div>
+           </div>
+          </div><!-- Wave Formulas -->
+          <div id="formulas-waves" class="hidden">
+           <h4 class="font-bold text-lg text-gray-800 mb-4">Толқын теңдеулері</h4>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('wv-wavelength')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              λ = vT = v/ν
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Толқын ұзындығы
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('wv-velocity')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              v = λν = λ/T
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Толқын жылдамдығы
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('wv-period')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              T = λ/v = 1/ν
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Толқын периоды
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('wv-frequency')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              ν = v/λ = 1/T
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Толқын жиілігі
+             </div>
+            </div>
+            <div class="formula-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" onclick="selectFormula('wv-equation')">
+             <div class="text-lg font-mono font-bold text-blue-700">
+              y = A·sin(ωt - kx)
+             </div>
+             <div class="text-sm text-gray-600 mt-1">
+              Толқын теңдеуі
+             </div>
+            </div>
+           </div>
+          </div>
+         </div><!-- Calculator Input -->
+         <div id="calculator-input" class="hidden border-t pt-6">
+          <h4 id="calc-title" class="font-bold text-lg text-gray-800 mb-4">Есептеу</h4>
+          <div id="calc-formula-display" class="bg-blue-50 rounded-lg p-4 mb-4 text-center">
+           <span class="text-xl font-mono font-bold text-blue-700" id="formula-display-text"></span>
+          </div>
+          <div id="calc-inputs" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+           <!-- Dynamic inputs will be added here -->
+          </div><button onclick="calculateFormula()" class="btn-primary w-full py-3 rounded-xl text-white font-semibold"> Есептеу </button> <!-- Result -->
+          <div id="calc-result" class="hidden mt-6 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6 border border-green-200">
+           <h5 class="font-bold text-green-800 mb-2">✅ Нәтиже:</h5>
+           <div id="result-value" class="text-2xl font-bold text-green-700 mb-4"></div>
+           <h5 class="font-bold text-gray-700 mb-2">📝 Қадамдық шешім:</h5>
+           <div id="step-solution" class="bg-white rounded-lg p-4 text-sm space-y-2"></div>
+          </div><!-- Graph -->
+          <div id="calc-graph" class="hidden mt-6 bg-white rounded-xl p-4 border border-blue-200">
+           <h5 class="font-bold text-gray-700 mb-4">📊 График:</h5>
+           <canvas id="formula-chart" height="200"></canvas>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- Theory Section -->
+    <section id="section-theory" class="p-8 hidden">
+     <div class="max-w-4xl mx-auto">
+      <button onclick="showSection('main')" class="mb-6 flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors"> <span>←</span> Артқа </button>
+      <header class="mb-8">
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">📚 Теориялық бөлім</h2>
+       <p class="text-gray-600">Тербелістер мен толқындар туралы негізгі ұғымдар</p>
+      </header>
+      <div class="space-y-6">
+       <!-- Oscillations Theory -->
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h3 class="text-xl font-bold text-blue-700 mb-4 flex items-center gap-2"><span>〰️</span> Тербелістер</h3>
+        <div class="space-y-4 text-gray-700">
+         <p><strong>Тербеліс</strong> — уақыт бойынша қайталанатын процесс. Тербелістер механикалық және электромагниттік болып бөлінеді.</p>
+         <div class="bg-blue-50 rounded-lg p-4">
+          <h4 class="font-semibold text-blue-800 mb-2">Негізгі сипаттамалар:</h4>
+          <ul class="list-disc list-inside space-y-1 text-sm">
+           <li><strong>Амплитуда (A)</strong> — тербелістің тепе-теңдік күйінен ең үлкен ауытқуы</li>
+           <li><strong>Период (T)</strong> — бір толық тербеліс жасауға кететін уақыт, секундпен өлшенеді</li>
+           <li><strong>Жиілік (ν)</strong> — бір секундта жасалатын тербеліс саны, Герцпен (Гц) өлшенеді</li>
+           <li><strong>Циклдық жиілік (ω)</strong> — бұрыштық жылдамдық, ω = 2πν</li>
+          </ul>
+         </div>
+<h2><b>Тербеліс теңдеулері</b></h2>
+
+
+<h3>Гармониялық тербеліс теңдеуі</h3>
+
+<p style="font-size:22px; font-weight:bold;  text-blue-700">
+x = A sin(ωt + φ)</p>
+<p style="font-size:22px; font-weight:bold; text-blue-700">
+
+x = A cos(ωt + φ)
+</p>
+
+<p><b>мұндағы:</b></p>
+
+<ul>
+<li><b>x</b> – дененің ығысуы</li>
+<li><b>A</b> – амплитуда (ең үлкен ауытқу)</li>
+<li><b>ω</b> – бұрыштық жиілік</li>
+<li><b>t</b> – уақыт</li>
+<li><b>φ</b> – бастапқы фаза</li>
+</ul>
+
+<h3>Бұрыштық жиілік</h3>
+
+<p style="font-size:22px; font-weight:bold;">
+ω = 2π / T
+</p>
+
+<ul>
+<li><b>T</b> – тербеліс периоды</li>
+</ul>
+
+<h3>Жиілік формуласы</h3>
+
+<p style="font-size:22px; font-weight:bold;">
+ν = 1 / T
+</p>
+
+<ul>
+<li><b>ν</b> – жиілік</li>
+</ul>
+
+<h3>Негізгі ұғымдар</h3>
+
+<ul>
+<li><b>Амплитуда</b> – ең үлкен ауытқу</li>
+<li><b>Период</b> – бір толық тербеліс уақыты</li>
+<li><b>Жиілік</b> – 1 секундтағы тербеліс саны</li>
+</ul>
+
+         <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-gradient-to-br from-sky-50 to-blue-50 rounded-lg p-4">
+           <h4 class="font-semibold text-sky-800 mb-2">🎯 Математикалық маятник</h4>
+           <p class="text-sm">Массасы елеусіз жіпке ілінген материалдық нүкте. Периоды тек жіп ұзындығы мен еркін түсу үдеуіне тәуелді.</p>
+           <div class="mt-2 bg-white rounded p-2 text-center font-mono text-blue-700">
+            T = 2π√(l/g)
+           </div>
+          </div>
+          <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-lg p-4">
+           <h4 class="font-semibold text-indigo-800 mb-2">🔩 Серіппелі маятник</h4>
+           <p class="text-sm">Серіппеге бекітілген жүк. Периоды жүк массасы мен серіппе қатаңдығына тәуелді.</p>
+           <div class="mt-2 bg-white rounded p-2 text-center font-mono text-indigo-700">
+            T = 2π√(m/k)
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Waves Theory -->
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h3 class="text-xl font-bold text-cyan-700 mb-4 flex items-center gap-2"><span>🌊</span> Толқындар</h3>
+        <div class="space-y-4 text-gray-700">
+         <p><strong>Толқын</strong> — тербелістердің кеңістікте таралуы. Энергия тасымалданады, бірақ зат тасымалданбайды.</p>
+         <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-cyan-50 rounded-lg p-4">
+           <h4 class="font-semibold text-cyan-800 mb-2">Көлденең толқындар</h4>
+           <p class="text-sm">Бөлшектер тербелісі толқын таралу бағытына перпендикуляр. Мысалы: жарық толқындары.</p>
+          </div>
+          <div class="bg-teal-50 rounded-lg p-4">
+           <h4 class="font-semibold text-teal-800 mb-2">Бойлық толқындар</h4>
+           <p class="text-sm">Бөлшектер тербелісі толқын таралу бағытымен бірдей. Мысалы: дыбыс толқындары.</p>
+          </div>
+         </div>
+         <div class="bg-gradient-to-r from-cyan-50 to-teal-50 rounded-lg p-4">
+          <h4 class="font-semibold text-cyan-800 mb-2">Толқын теңдеуі:</h4>
+          <div class="bg-white rounded p-3 text-center font-mono text-lg text-cyan-700">
+           y = A · sin(ωt - kx)
+          </div>
+          <p class="text-sm mt-2">Мұндағы: A — амплитуда, ω — циклдық жиілік, k — толқын саны, x — координата, t — уақыт</p>
+         </div>
+        </div>
+       </div><!-- Sound and Light -->
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h3 class="text-xl font-bold text-orange-700 mb-4 flex items-center gap-2"><span>🔊</span> Дыбыс және жарық</h3>
+        <div class="space-y-4 text-gray-700">
+         <div class="space-y-4 text-gray-700">
+          <div class="grid md:grid-cols-2 gap-4">
+           <div class="bg-orange-50 rounded-lg p-4">
+            <h4 class="font-semibold text-orange-800 mb-2">🔊 Дыбыс толқындары</h4>
+            <ul class="text-sm space-y-1">
+             <li>• Бойлық механикалық толқындар</li>
+             <li>• Ауадағы жылдамдығы: ~340 м/с</li>
+             <li>• Адам құлағы: 16 Гц - 20000 Гц</li>
+             <li>• Жақсы таралады: қатты денелерде</li>
+            </ul>
+           </div>
+           <div class="bg-yellow-50 rounded-lg p-4">
+            <h4 class="font-semibold text-yellow-800 mb-2">💡 Жарық толқындары</h4>
+            <ul class="text-sm space-y-1">
+             <li>• Электромагниттік толқындар</li>
+             <li>• Вакуумдағы жылдамдығы: 3×10⁸ м/с</li>
+             <li>• Көрінетін диапазон: 380-760 нм</li>
+             <li>• Вакуумда да таралады</li>
+            </ul>
+           </div>
+          </div>
+          <div class="bg-amber-50 rounded-lg p-4">
+           <h4 class="font-semibold text-amber-800 mb-2">🗣️ Жаңғырық (Эхо)</h4>
+           <p class="text-sm">Дыбыс толқындарының кедергіден шағылып қайтуы. Эхо естілу үшін қашықтық кемінде 17 м болуы керек (дыбыс 0.1 с-тан көп уақыт жүруі тиіс).</p>
+          </div>
+         </div>
+        </div><!-- Electromagnetic Waves -->
+        <div class="bg-white rounded-2xl p-6 shadow-lg">
+         <h3 class="text-xl font-bold text-indigo-700 mb-4 flex items-center gap-2"><span>📡</span> Электромагниттік толқындар</h3>
+         <div class="space-y-4 text-gray-700">
+          <p><strong>Электромагниттік толқындар</strong> — бір-біріне перпендикуляр электрлік және магниттік өрістердің өзара әрекеттесуінің нәтижесі. Вакуумда жарықтың жылдамдығымен таралады (c = 3×10⁸ м/с).</p>
+          <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 border-l-4 border-indigo-500">
+           <h4 class="font-bold text-indigo-800 mb-3">💡 Лайфхак: "РИКУРГ" анаграммасы арқылы есте сақтаңыз!</h4>
+           <div class="space-y-2 text-sm">
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">Р</span>
+             <div>
+              <strong>Радио толқындар</strong> — ең ұзын толқындар, теледәйындыға, радиоға, Wi-Fi-ге пайдаланылады
+             </div>
+            </div>
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">И</span>
+             <div>
+              <strong>Инфрақызыл сәулелену</strong> — жылуды сезініп жібереді, термография құралдарында қолданылады
+             </div>
+            </div>
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">К</span>
+             <div>
+              <strong>Көрінетін жарық</strong> — адам көзі аңғара алатын сәулелену (380-760 нм)
+             </div>
+            </div>
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">У</span>
+             <div>
+              <strong>Ультрафиол сәулелену</strong> — күннің ультрафиол сәулелері, солярий құралдарында қолданылады
+             </div>
+            </div>
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">Р</span>
+             <div>
+              <strong>Рентген сәулелері</strong> — медициналық диагностикада қолданылады, өткір сәулелену
+             </div>
+            </div>
+            <div class="flex items-start gap-3"><span class="bg-indigo-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-xs font-bold">Г</span>
+             <div>
+              <strong>Гамма сәулелену</strong> — ең қатты сәулелену, радиоактивтіліктен шығады
+             </div>
+            </div>
+           </div>
+          </div>
+          <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4">
+           <h4 class="font-semibold text-purple-800 mb-3">📊 Электромагниттік спектр:</h4>
+           <table class="w-full text-sm">
+            <tbody>
+             <tr class="border-b border-purple-200">
+              <th class="text-left py-2 text-purple-800">Түрі</th>
+              <th class="text-left py-2 text-purple-800">Толқын ұзындығы</th>
+              <th class="text-left py-2 text-purple-800">Пайдалану</th>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Радио</td>
+              <td class="py-2">&gt; 1 мм</td>
+              <td class="py-2">Радио, теледәйын</td>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Микротолқын</td>
+              <td class="py-2">1 мм - 1 см</td>
+              <td class="py-2">Wi-Fi, микротолқындық пеш</td>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Инфрақызыл</td>
+              <td class="py-2">700 нм - 1 мм</td>
+              <td class="py-2">Жылу сезімі, пульт</td>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Көрінетін</td>
+              <td class="py-2">380 - 760 нм</td>
+              <td class="py-2">Көру, жарық</td>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Ультрафиол</td>
+              <td class="py-2">10 - 380 нм</td>
+              <td class="py-2">Дезинсекция, солярий</td>
+             </tr>
+             <tr class="border-b border-purple-100">
+              <td class="py-2 font-medium">Рентген</td>
+              <td class="py-2">0.01 - 10 нм</td>
+              <td class="py-2">Медициналық диагностика</td>
+             </tr>
+             <tr>
+              <td class="py-2 font-medium">Гамма</td>
+              <td class="py-2">&lt; 0.01 нм</td>
+              <td class="py-2">Радиоактивтілік</td>
+             </tr>
+            </tbody>
+           </table>
+          </div>
+          <div class="bg-yellow-50 rounded-lg p-4">
+           <h4 class="font-semibold text-yellow-800 mb-2">⚠️ Маңызды фактілер:</h4>
+           <ul class="text-sm space-y-1">
+            <li>• Барлық электромагниттік толқындар вакуумда: <strong>c = 3×10⁸ м/с</strong></li>
+            <li>• Спектрде сол жақтан оңға толқын ұзындығы ↑, жиілігі ↓</li>
+            <li>• Адам көзі тек 380-760 нм аспектін аңғара алады</li>
+            <li>• Электромагниттік толқындарда электр және магнит өрістері 90° бұрышта</li>
+           </ul>
+          </div>
+         </div>
+        </div><!-- Sound and Light -->
+        <div class="bg-white rounded-2xl p-6 shadow-lg">
+                <div class="space-y-4 text-gray-700">
+          <div class="grid md:grid-cols-2 gap-4">
+           <h3 class="text-xl font-bold text-purple-700 mb-4 flex items-center gap-2"><span>⚡</span> Томсон формуласы</h3>
+           <div class="space-y-4 text-gray-700">
+            <p><strong>LC-контур</strong> — катушка (индуктивтілік L) мен конденсатордан (сыйымдылық C) тұратын тізбек. Онда электромагниттік тербелістер пайда болады.</p>
+            <div class="bg-purple-50 rounded-lg p-4 text-center">
+             <div class="text-2xl font-mono font-bold text-purple-700 mb-2">
+              T = 2π√(LC)
+             </div>
+             <p class="text-sm">Томсон формуласы — электромагниттік тербелістер периодын есептейді</p>
+            </div>
+            <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4">
+             <h4 class="font-semibold text-purple-800 mb-2">Туынды формулалар:</h4>
+             <div class="grid grid-cols-2 gap-2 text-sm font-mono">
+              <div class="bg-white rounded p-2 text-center">
+               ν = 1/(2π√(LC))
+              </div>
+              <div class="bg-white rounded p-2 text-center">
+               ω = 1/√(LC)
+              </div>
+              <div class="bg-white rounded p-2 text-center">
+               L = T²/(4π²C)
+              </div>
+              <div class="bg-white rounded p-2 text-center">
+               C = T²/(4π²L)
+              </div>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- Lab Section -->
+    <section id="section-lab" class="p-8 hidden">
+     <div class="max-w-6xl mx-auto">
+      <button onclick="showSection('main')" class="mb-6 flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors"> <span>←</span> Артқа </button>
+      <header class="mb-8">
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">🔬 Зертханалық жұмыс</h2>
+       <p class="text-gray-600">Интерактивті симуляциялар мен демонстрациялар</p>
+      </header><!-- Lab Navigation -->
+      <div class="flex flex-wrap gap-3 mb-6">
+       <button onclick="showLab('math-pendulum')" class="lab-tab px-4 py-2 rounded-lg bg-blue-500 text-white font-semibold transition-all"> 🎯 Мат. маятник </button> <button onclick="showLab('spring-pendulum')" class="lab-tab px-4 py-2 rounded-lg bg-white text-gray-700 border border-gray-200 font-semibold transition-all hover:bg-blue-50"> 🔩 Серіппелі маятник </button> <button onclick="showLab('wave-demo')" class="lab-tab px-4 py-2 rounded-lg bg-white text-gray-700 border border-gray-200 font-semibold transition-all hover:bg-blue-50"> 🌊 Толқындар </button> <button onclick="showLab('echo-demo')" class="lab-tab px-4 py-2 rounded-lg bg-white text-gray-700 border border-gray-200 font-semibold transition-all hover:bg-blue-50"> 🗣️ Жаңғырық </button>
+      </div><!-- Math Pendulum Lab -->
+      <div id="lab-math-pendulum" class="lab-content bg-white rounded-2xl p-6 shadow-lg">
+       <h3 class="text-xl font-bold text-gray-800 mb-4">🎯 Математикалық маятник симуляциясы</h3>
+       <div class="grid lg:grid-cols-2 gap-6">
+        <div class="simulation-canvas p-6 relative" style="height: 350px;">
+         <svg id="math-pendulum-svg" width="100%" height="100%" viewbox="0 0 300 300">
+          <!-- Pivot point --> <circle cx="150" cy="30" r="8" fill="#3b82f6" /> <!-- String --> <line id="mp-string" x1="150" y1="30" x2="150" y2="200" stroke="#64748b" stroke-width="2" /> <!-- Bob --> <circle id="mp-bob" cx="150" cy="200" r="20" fill="url(#bobGradient)" /> <defs>
+           <radialgradient id="bobGradient">
+            <stop offset="0%" stop-color="#60a5fa" />
+            <stop offset="100%" stop-color="#2563eb" />
+           </radialgradient>
+          </defs>
+         </svg>
+        </div>
+        <div class="space-y-4">
+         <div class="bg-blue-50 rounded-lg p-4">
+          <h4 class="font-semibold text-gray-700 mb-3">⚙️ Параметрлер</h4>
+          <div class="space-y-3">
+           <div>
+            <label class="text-sm text-gray-600">Жіп ұзындығы (м): <span id="mp-length-val">1.0</span></label> <input type="range" id="mp-length" min="0.5" max="2" step="0.1" value="1" class="w-full" oninput="updateMathPendulum()">
+           </div>
+           <div>
+            <label class="text-sm text-gray-600">Бастапқы бұрыш (°): <span id="mp-angle-val">30</span></label> <input type="range" id="mp-angle" min="5" max="45" step="5" value="30" class="w-full" oninput="updateMathPendulum()">
+           </div>
+           <div>
+            <label class="text-sm text-gray-600">Еркін түсу үдеуі (м/с²): <span id="mp-gravity-val">9.8</span></label> <input type="range" id="mp-gravity" min="1" max="20" step="0.5" value="9.8" class="w-full" oninput="updateMathPendulum()">
+           </div>
+          </div>
+         </div>
+         <div class="flex gap-3">
+          <button onclick="startMathPendulum()" class="flex-1 btn-primary py-2 rounded-lg text-white font-semibold">▶️ Бастау</button> <button onclick="stopMathPendulum()" class="flex-1 bg-red-500 hover:bg-red-600 py-2 rounded-lg text-white font-semibold transition-all">⏹️ Тоқтату</button> <button onclick="resetMathPendulum()" class="flex-1 bg-gray-500 hover:bg-gray-600 py-2 rounded-lg text-white font-semibold transition-all">🔄 Қалпына</button>
+         </div>
+         <div class="grid grid-cols-2 gap-3">
+          <div class="bg-green-50 rounded-lg p-3 text-center">
+           <div class="text-xs text-gray-500">
+            ⏱️ Уақыт
+           </div>
+           <div id="mp-timer" class="text-2xl font-bold text-green-700">
+            0.00 с
+           </div>
+          </div>
+          <div class="bg-purple-50 rounded-lg p-3 text-center">
+           <div class="text-xs text-gray-500">
+            🔢 Тербеліс саны
+           </div>
+           <div id="mp-counter" class="text-2xl font-bold text-purple-700">
+            0
+           </div>
+          </div>
+         </div>
+         <div class="bg-yellow-50 rounded-lg p-3">
+          <div class="text-sm"><strong>Период (T):</strong> <span id="mp-period-display">2.01 с</span>
+          </div>
+          <div class="text-sm"><strong>Жиілік (ν):</strong> <span id="mp-freq-display">0.50 Гц</span>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Spring Pendulum Lab -->
+      <div id="lab-spring-pendulum" class="lab-content hidden bg-white rounded-2xl p-6 shadow-lg">
+       <h3 class="text-xl font-bold text-gray-800 mb-4">🔩 Серіппелі маятник симуляциясы</h3>
+       <div class="grid lg:grid-cols-2 gap-6">
+        <div class="simulation-canvas p-6 relative" style="height: 350px;">
+         <svg id="spring-pendulum-svg" width="100%" height="100%" viewbox="0 0 300 300">
+          <!-- Ceiling --> <rect x="100" y="20" width="100" height="10" fill="#64748b" /> <!-- Spring --> <path id="sp-spring" d="M150,30 L145,50 L155,70 L145,90 L155,110 L145,130 L155,150 L145,170 L150,180" stroke="#3b82f6" stroke-width="3" fill="none" /> <!-- Mass --> <rect id="sp-mass" x="125" y="180" width="50" height="40" rx="5" fill="url(#massGradient)" /> <defs>
+           <lineargradient id="massGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f472b6" />
+            <stop offset="100%" stop-color="#db2777" />
+           </lineargradient>
+          </defs>
+         </svg>
+        </div>
+        <div class="space-y-4">
+         <div class="bg-pink-50 rounded-lg p-4">
+          <h4 class="font-semibold text-gray-700 mb-3">⚙️ Параметрлер</h4>
+          <div class="space-y-3">
+           <div>
+            <label class="text-sm text-gray-600">Жүк массасы (кг): <span id="sp-mass-val">0.5</span></label> <input type="range" id="sp-mass-input" min="0.1" max="2" step="0.1" value="0.5" class="w-full" oninput="updateSpringPendulum()">
+           </div>
+           <div>
+            <label class="text-sm text-gray-600">Серіппе қатаңдығы (Н/м): <span id="sp-k-val">20</span></label> <input type="range" id="sp-k" min="5" max="100" step="5" value="20" class="w-full" oninput="updateSpringPendulum()">
+           </div>
+           <div>
+            <label class="text-sm text-gray-600">Амплитуда (см): <span id="sp-amp-val">5</span></label> <input type="range" id="sp-amp" min="2" max="10" step="1" value="5" class="w-full" oninput="updateSpringPendulum()">
+           </div>
+          </div>
+         </div>
+         <div class="flex gap-3">
+          <button onclick="startSpringPendulum()" class="flex-1 btn-primary py-2 rounded-lg text-white font-semibold">▶️ Бастау</button> <button onclick="stopSpringPendulum()" class="flex-1 bg-red-500 hover:bg-red-600 py-2 rounded-lg text-white font-semibold transition-all">⏹️ Тоқтату</button> <button onclick="resetSpringPendulum()" class="flex-1 bg-gray-500 hover:bg-gray-600 py-2 rounded-lg text-white font-semibold transition-all">🔄 Қалпына</button>
+         </div>
+         <div class="grid grid-cols-2 gap-3">
+          <div class="bg-green-50 rounded-lg p-3 text-center">
+           <div class="text-xs text-gray-500">
+            ⏱️ Уақыт
+           </div>
+           <div id="sp-timer" class="text-2xl font-bold text-green-700">
+            0.00 с
+           </div>
+          </div>
+          <div class="bg-purple-50 rounded-lg p-3 text-center">
+           <div class="text-xs text-gray-500">
+            🔢 Тербеліс саны
+           </div>
+           <div id="sp-counter" class="text-2xl font-bold text-purple-700">
+            0
+           </div>
+          </div>
+         </div>
+         <div class="bg-yellow-50 rounded-lg p-3">
+          <div class="text-sm"><strong>Период (T):</strong> <span id="sp-period-display">0.99 с</span>
+          </div>
+          <div class="text-sm"><strong>Жиілік (ν):</strong> <span id="sp-freq-display">1.01 Гц</span>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Wave Demo Lab -->
+      <div id="lab-wave-demo" class="lab-content hidden bg-white rounded-2xl p-6 shadow-lg">
+       <h3 class="text-xl font-bold text-gray-800 mb-4">🌊 Толқындар демонстрациясы</h3>
+       <div class="grid lg:grid-cols-2 gap-6">
+        <div>
+         <h4 class="font-semibold text-gray-700 mb-3">Көлденең толқын</h4>
+         <div class="simulation-canvas p-4 relative overflow-hidden" style="height: 150px;">
+          <svg id="transverse-wave" width="100%" height="100%" viewbox="0 0 400 100">
+           <path id="trans-wave-path" d="" stroke="#3b82f6" stroke-width="3" fill="none" />
+          </svg>
+          <div class="absolute top-2 right-2 text-xs text-gray-500">
+           → Толқын бағыты
+          </div>
+         </div>
+        </div>
+        <div>
+         <h4 class="font-semibold text-gray-700 mb-3">Бойлық толқын</h4>
+         <div class="simulation-canvas p-4 relative overflow-hidden" style="height: 150px;">
+          <div id="longitudinal-wave" class="flex items-center justify-center h-full">
+           <!-- Particles will be added here -->
+          </div>
+          <div class="absolute top-2 right-2 text-xs text-gray-500">
+           → Толқын бағыты
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="mt-4 bg-blue-50 rounded-lg p-4">
+        <h4 class="font-semibold text-gray-700 mb-3">⚙️ Толқын параметрлері</h4>
+        <div class="grid md:grid-cols-3 gap-4">
+         <div>
+          <label class="text-sm text-gray-600">Амплитуда: <span id="wave-amp-val">30</span></label> <input type="range" id="wave-amp" min="10" max="50" value="30" class="w-full" oninput="updateWaveDemo()">
+         </div>
+         <div>
+          <label class="text-sm text-gray-600">Толқын ұзындығы: <span id="wave-length-val">100</span></label> <input type="range" id="wave-length" min="50" max="200" value="100" class="w-full" oninput="updateWaveDemo()">
+         </div>
+         <div>
+          <label class="text-sm text-gray-600">Жылдамдық: <span id="wave-speed-val">2</span></label> <input type="range" id="wave-speed" min="1" max="5" value="2" class="w-full" oninput="updateWaveDemo()">
+         </div>
+        </div>
+       </div>
+       <div class="flex gap-3 mt-4">
+        <button onclick="startWaveDemo()" class="btn-primary px-6 py-2 rounded-lg text-white font-semibold">▶️ Бастау</button> <button onclick="stopWaveDemo()" class="bg-red-500 hover:bg-red-600 px-6 py-2 rounded-lg text-white font-semibold transition-all">⏹️ Тоқтату</button>
+       </div>
+      </div><!-- Echo Demo -->
+      <div id="lab-echo-demo" class="lab-content hidden bg-white rounded-2xl p-6 shadow-lg">
+       <h3 class="text-xl font-bold text-gray-800 mb-4">🗣️ Жаңғырық (Эхо) демонстрациясы</h3>
+       <div class="simulation-canvas p-6 relative" style="height: 300px;">
+        <div class="absolute left-8 top-1/2 transform -translate-y-1/2">
+         <div id="echo-person" class="text-6xl">
+          🗣️
+         </div>
+         <div class="text-sm text-center mt-2">
+          Адам
+         </div>
+        </div>
+        <div id="echo-waves-container" class="absolute left-24 top-1/2 transform -translate-y-1/2 w-3/4">
+         <!-- Echo waves will be animated here -->
+        </div>
+        <div class="absolute right-8 top-1/2 transform -translate-y-1/2">
+         <div id="echo-wall" class="w-8 h-48 bg-gradient-to-b from-gray-400 to-gray-600 rounded"></div>
+         <div class="text-sm text-center mt-2">
+          Қабырға
+         </div>
+        </div>
+       </div>
+       <div class="bg-amber-50 rounded-lg p-4 mt-4">
+        <h4 class="font-semibold text-gray-700 mb-3">⚙️ Параметрлер</h4>
+        <div class="grid md:grid-cols-2 gap-4">
+         <div>
+          <label class="text-sm text-gray-600">Қашықтық (м): <span id="echo-dist-val">50</span></label> <input type="range" id="echo-dist" min="17" max="200" value="50" class="w-full" oninput="updateEchoDemo()">
+         </div>
+         <div class="bg-white rounded-lg p-3">
+          <div class="text-sm"><strong>Дыбыс жылдамдығы:</strong> 340 м/с
+          </div>
+          <div class="text-sm"><strong>Жаңғырық уақыты:</strong> <span id="echo-time">0.29 с</span>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="flex gap-3 mt-4">
+        <button onclick="startEchoDemo()" class="btn-primary px-6 py-2 rounded-lg text-white font-semibold">🗣️ Дыбыс шығару</button> <button onclick="resetEchoDemo()" class="bg-gray-500 hover:bg-gray-600 px-6 py-2 rounded-lg text-white font-semibold transition-all">🔄 Қалпына</button>
+       </div>
+       <div id="echo-message" class="hidden mt-4 bg-green-100 border border-green-300 rounded-lg p-4 text-center text-green-800 font-semibold">
+        🔊 Жаңғырық естілді!
+       </div>
+      </div>
+     </div>
+    </section><!-- Quiz Section -->
+    <section id="section-quiz" class="p-8 hidden">
+     <div class="max-w-4xl mx-auto">
+      <button onclick="showSection('main')" class="mb-6 flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors"> <span>←</span> Артқа </button>
+      <header class="mb-8">
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">❓ ПысықTime - Тербелістер және толқындар</h2>
+      </header><!-- Quiz Type Selection -->
+      <div id="quiz-type-selection" class="grid md:grid-cols-2 gap-6 mb-8">
+       <div class="bg-white rounded-2xl p-6 shadow-lg cursor-pointer border-2 border-transparent hover:border-blue-500 transition-all" onclick="startQuiz('multiplechoice')">
+        <div class="text-5xl mb-4">
+         📝
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Тест</h3>
+        <p class="text-gray-600 text-sm">15 сауалдан тұратын викторина</p>
+        <div class="mt-4 text-xs text-blue-600 font-semibold">
+         Бастау →
+        </div>
+       </div>
+       <div class="bg-white rounded-2xl p-6 shadow-lg cursor-pointer border-2 border-transparent hover:border-purple-500 transition-all" onclick="startQuiz('matching')">
+        <div class="text-5xl mb-4">
+         🔗
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Сәйкестендіру ойыны</h3>
+        <p class="text-gray-600 text-sm">ЭМТ толқындарын түрлеріне сәйкестендіру</p>
+        <div class="mt-4 text-xs text-purple-600 font-semibold">
+         Бастау →
+        </div>
+       </div>
+      </div><!-- Multiple Choice Quiz -->
+      <div id="multiplechoice-quiz" class="hidden">
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <div class="mb-6">
+         <div class="flex justify-between items-center mb-4">
+          <h3 id="quiz-question-num" class="text-lg font-bold text-gray-800">Сұрақ 1 / 15</h3>
+          <div class="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+           <div id="quiz-progress-bar" class="h-full bg-blue-500 transition-all" style="width: 0%;"></div>
+          </div>
+         </div>
+         <h4 id="quiz-question" class="text-lg font-semibold text-gray-800 mb-6"></h4>
+         <div id="quiz-options" class="space-y-3"></div>
+        </div>
+        <div class="flex gap-3">
+         <button onclick="prevQuestion()" class="flex-1 bg-gray-300 hover:bg-gray-400 py-2 rounded-lg text-gray-800 font-semibold transition-all">← Артқа</button> <button onclick="nextQuestion()" class="flex-1 btn-primary py-2 rounded-lg text-white font-semibold">Келесі →</button>
+        </div>
+       </div><!-- Results -->
+       <div id="quiz-results" class="hidden mt-6 bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-8 border border-green-200">
+        <h3 class="text-2xl font-bold text-green-800 mb-4">✅ Нәтижелер</h3>
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+         <div class="bg-white rounded-lg p-4 text-center">
+          <div class="text-4xl font-bold text-green-600" id="results-correct">
+           0
+          </div>
+          <div class="text-sm text-gray-600">
+           Дұрыс жауап
+          </div>
+         </div>
+         <div class="bg-white rounded-lg p-4 text-center">
+          <div class="text-4xl font-bold text-red-600" id="results-incorrect">
+           0
+          </div>
+          <div class="text-sm text-gray-600">
+           Қате жауап
+          </div>
+         </div>
+         <div class="bg-white rounded-lg p-4 text-center">
+          <div class="text-4xl font-bold text-blue-600" id="results-percentage">
+           0
+          </div>
+          <div class="text-sm text-gray-600">
+           Пайызы
+          </div>
+         </div>
+        </div>
+        <div id="results-details" class="space-y-4 mb-6"></div><button onclick="backToQuizMenu()" class="w-full btn-primary py-3 rounded-lg text-white font-semibold">🏠 Негіізге қайту</button>
+       </div>
+      </div><!-- Matching Game -->
+      <div id="matching-quiz" class="hidden">
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h3 class="text-xl font-bold text-gray-800 mb-6">🔗 Электромагниттік толқындарын түрлеріне сәйкестендіру</h3>
+        <p class="text-gray-600 mb-6">Сол жағындағы толқындарды оң жағындағы сипаттамаларға сәйкес келтіріңіз</p>
+        <div class="grid md:grid-cols-2 gap-8 mb-8">
+         <!-- Left side - Waves -->
+         <div id="matching-left" class="space-y-3">
+          <!-- Items will be added here -->
+         </div><!-- Right side - Descriptions -->
+         <div id="matching-right" class="space-y-3">
+          <!-- Items will be added here -->
+         </div>
+        </div>
+        <div id="matching-connections" class="mb-6"></div>
+        <div class="flex gap-3">
+         <button onclick="resetMatching()" class="flex-1 bg-gray-300 hover:bg-gray-400 py-2 rounded-lg text-gray-800 font-semibold">🔄 Қалпына</button> <button onclick="checkMatching()" class="flex-1 btn-primary py-2 rounded-lg text-white font-semibold">✓ Тексеру</button>
+        </div>
+       </div><!-- Matching Results -->
+       <div id="matching-results" class="hidden mt-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-8 border border-purple-200">
+        <h3 class="text-2xl font-bold text-purple-800 mb-4">✅ Ойын аяқталды!</h3>
+        <div class="bg-white rounded-lg p-6 mb-6">
+         <h4 class="font-bold text-gray-800 mb-4">Дұрыс сәйкестіктер:</h4>
+         <div id="matching-correct-details" class="space-y-2"></div>
+        </div><button onclick="backToQuizMenu()" class="w-full btn-primary py-3 rounded-lg text-white font-semibold">🏠 Негіізге қайту</button>
+       </div>
+      </div>
+     </div>
+    </section>
+   </main>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      site_title: "Есептеуге көмек",
+      primary_color: "#3b82f6",
+      secondary_color: "#0ea5e9",
+      text_color: "#1f2937",
+      background_color: "#f0f9ff",
+      accent_color: "#8b5cf6"
+    };
+
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          document.getElementById('site-title').textContent = config.site_title || defaultConfig.site_title;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (v) => window.elementSdk.setConfig({ background_color: v })
+            },
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (v) => window.elementSdk.setConfig({ primary_color: v })
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (v) => window.elementSdk.setConfig({ text_color: v })
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["site_title", config.site_title || defaultConfig.site_title]
+        ])
+      });
+    }
+
+    // Navigation
+    function showSection(section) {
+      document.querySelectorAll('section[id^="section-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`section-${section}`).classList.remove('hidden');
+    }
+
+    function showComingSoon() {
+      alert('Бұл раздел әзірге қолжетімді емес. Түрде іске қосылады!');
+    }
+
+    // Calculator State
+    let currentCategory = 'math-pendulum';
+    let currentFormula = null;
+    let formulaChart = null;
+
+    function selectCategory(category) {
+      currentCategory = category;
+      document.querySelectorAll('.formula-category').forEach(c => {
+        c.classList.remove('border-blue-500');
+        c.classList.add('border-transparent');
+      });
+      event.currentTarget.classList.remove('border-transparent');
+      event.currentTarget.classList.add('border-blue-500');
+      
+      document.querySelectorAll('[id^="formulas-"]').forEach(f => f.classList.add('hidden'));
+      document.getElementById(`formulas-${category}`).classList.remove('hidden');
+      document.getElementById('calculator-input').classList.add('hidden');
+    }
+
+    const formulas = {
+      'mp-period': {
+        name: 'Период (T)',
+        formula: 'T = 2π√(l/g)',
+        inputs: [
+          { id: 'l', label: 'Жіп ұзындығы (l)', unit: 'м', default: 1 },
+          { id: 'g', label: 'Еркін түсу үдеуі (g)', unit: 'м/с²', default: 9.8 }
+        ],
+        calculate: (vals) => 2 * Math.PI * Math.sqrt(vals.l / vals.g),
+        resultUnit: 'с',
+        solution: (vals, result) => [
+          `Берілгені: l = ${vals.l} м, g = ${vals.g} м/с²`,
+          `Формула: T = 2π√(l/g)`,
+          `Есептеу: T = 2 × 3.14159 × √(${vals.l}/${vals.g})`,
+          `T = 6.283 × √(${(vals.l/vals.g).toFixed(4)})`,
+          `T = 6.283 × ${Math.sqrt(vals.l/vals.g).toFixed(4)}`,
+          `Жауабы: T = ${result.toFixed(4)} с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let l = 0.5; l <= 2.5; l += 0.25) {
+            labels.push(l.toFixed(2));
+            data.push(2 * Math.PI * Math.sqrt(l / vals.g));
+          }
+          return { labels, data, xLabel: 'l (м)', yLabel: 'T (с)' };
+        }
+      },
+      'mp-frequency': {
+        name: 'Жиілік (ν)',
+        formula: 'ν = 1/(2π)√(g/l)',
+        inputs: [
+          { id: 'l', label: 'Жіп ұзындығы (l)', unit: 'м', default: 1 },
+          { id: 'g', label: 'Еркін түсу үдеуі (g)', unit: 'м/с²', default: 9.8 }
+        ],
+        calculate: (vals) => (1 / (2 * Math.PI)) * Math.sqrt(vals.g / vals.l),
+        resultUnit: 'Гц',
+        solution: (vals, result) => [
+          `Берілгені: l = ${vals.l} м, g = ${vals.g} м/с²`,
+          `Формула: ν = (1/2π)√(g/l)`,
+          `Есептеу: ν = (1/6.283) × √(${vals.g}/${vals.l})`,
+          `ν = 0.159 × √(${(vals.g/vals.l).toFixed(4)})`,
+          `ν = 0.159 × ${Math.sqrt(vals.g/vals.l).toFixed(4)}`,
+          `Жауабы: ν = ${result.toFixed(4)} Гц`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let l = 0.5; l <= 2.5; l += 0.25) {
+            labels.push(l.toFixed(2));
+            data.push((1 / (2 * Math.PI)) * Math.sqrt(vals.g / l));
+          }
+          return { labels, data, xLabel: 'l (м)', yLabel: 'ν (Гц)' };
+        }
+      },
+      'mp-length': {
+        name: 'Жіп ұзындығы (l)',
+        formula: 'l = gT²/(4π²)',
+        inputs: [
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 2 },
+          { id: 'g', label: 'Еркін түсу үдеуі (g)', unit: 'м/с²', default: 9.8 }
+        ],
+        calculate: (vals) => (vals.g * vals.T * vals.T) / (4 * Math.PI * Math.PI),
+        resultUnit: 'м',
+        solution: (vals, result) => [
+          `Берілгені: T = ${vals.T} с, g = ${vals.g} м/с²`,
+          `Формула: l = gT²/(4π²)`,
+          `Есептеу: l = ${vals.g} × ${vals.T}² / (4 × 9.8696)`,
+          `l = ${vals.g} × ${vals.T * vals.T} / 39.478`,
+          `l = ${(vals.g * vals.T * vals.T).toFixed(4)} / 39.478`,
+          `Жауабы: l = ${result.toFixed(4)} м`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let T = 0.5; T <= 3; T += 0.25) {
+            labels.push(T.toFixed(2));
+            data.push((vals.g * T * T) / (4 * Math.PI * Math.PI));
+          }
+          return { labels, data, xLabel: 'T (с)', yLabel: 'l (м)' };
+        }
+      },
+      'mp-gravity': {
+        name: 'Еркін түсу үдеуі (g)',
+        formula: 'g = 4π²l/T²',
+        inputs: [
+          { id: 'l', label: 'Жіп ұзындығы (l)', unit: 'м', default: 1 },
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 2 }
+        ],
+        calculate: (vals) => (4 * Math.PI * Math.PI * vals.l) / (vals.T * vals.T),
+        resultUnit: 'м/с²',
+        solution: (vals, result) => [
+          `Берілгені: l = ${vals.l} м, T = ${vals.T} с`,
+          `Формула: g = 4π²l/T²`,
+          `Есептеу: g = 4 × 9.8696 × ${vals.l} / ${vals.T}²`,
+          `g = 39.478 × ${vals.l} / ${vals.T * vals.T}`,
+          `g = ${(39.478 * vals.l).toFixed(4)} / ${vals.T * vals.T}`,
+          `Жауабы: g = ${result.toFixed(4)} м/с²`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let l = 0.5; l <= 2.5; l += 0.25) {
+            labels.push(l.toFixed(2));
+            data.push((4 * Math.PI * Math.PI * l) / (vals.T * vals.T));
+          }
+          return { labels, data, xLabel: 'l (м)', yLabel: 'g (м/с²)' };
+        }
+      },
+      'sp-period': {
+        name: 'Период (T)',
+        formula: 'T = 2π√(m/k)',
+        inputs: [
+          { id: 'm', label: 'Жүк массасы (m)', unit: 'кг', default: 0.5 },
+          { id: 'k', label: 'Серіппе қатаңдығы (k)', unit: 'Н/м', default: 20 }
+        ],
+        calculate: (vals) => 2 * Math.PI * Math.sqrt(vals.m / vals.k),
+        resultUnit: 'с',
+        solution: (vals, result) => [
+          `Берілгені: m = ${vals.m} кг, k = ${vals.k} Н/м`,
+          `Формула: T = 2π√(m/k)`,
+          `Есептеу: T = 2 × 3.14159 × √(${vals.m}/${vals.k})`,
+          `T = 6.283 × √(${(vals.m/vals.k).toFixed(4)})`,
+          `T = 6.283 × ${Math.sqrt(vals.m/vals.k).toFixed(4)}`,
+          `Жауабы: T = ${result.toFixed(4)} с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let m = 0.1; m <= 1; m += 0.1) {
+            labels.push(m.toFixed(1));
+            data.push(2 * Math.PI * Math.sqrt(m / vals.k));
+          }
+          return { labels, data, xLabel: 'm (кг)', yLabel: 'T (с)' };
+        }
+      },
+      'sp-frequency': {
+        name: 'Жиілік (ν)',
+        formula: 'ν = 1/(2π)√(k/m)',
+        inputs: [
+          { id: 'm', label: 'Жүк массасы (m)', unit: 'кг', default: 0.5 },
+          { id: 'k', label: 'Серіппе қатаңдығы (k)', unit: 'Н/м', default: 20 }
+        ],
+        calculate: (vals) => (1 / (2 * Math.PI)) * Math.sqrt(vals.k / vals.m),
+        resultUnit: 'Гц',
+        solution: (vals, result) => [
+          `Берілгені: m = ${vals.m} кг, k = ${vals.k} Н/м`,
+          `Формула: ν = (1/2π)√(k/m)`,
+          `Есептеу: ν = (1/6.283) × √(${vals.k}/${vals.m})`,
+          `ν = 0.159 × √(${(vals.k/vals.m).toFixed(4)})`,
+          `ν = 0.159 × ${Math.sqrt(vals.k/vals.m).toFixed(4)}`,
+          `Жауабы: ν = ${result.toFixed(4)} Гц`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let m = 0.1; m <= 1; m += 0.1) {
+            labels.push(m.toFixed(1));
+            data.push((1 / (2 * Math.PI)) * Math.sqrt(vals.k / m));
+          }
+          return { labels, data, xLabel: 'm (кг)', yLabel: 'ν (Гц)' };
+        }
+      },
+      'sp-mass': {
+        name: 'Жүк массасы (m)',
+        formula: 'm = kT²/(4π²)',
+        inputs: [
+          { id: 'k', label: 'Серіппе қатаңдығы (k)', unit: 'Н/м', default: 20 },
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 1 }
+        ],
+        calculate: (vals) => (vals.k * vals.T * vals.T) / (4 * Math.PI * Math.PI),
+        resultUnit: 'кг',
+        solution: (vals, result) => [
+          `Берілгені: k = ${vals.k} Н/м, T = ${vals.T} с`,
+          `Формула: m = kT²/(4π²)`,
+          `Есептеу: m = ${vals.k} × ${vals.T}² / (4 × 9.8696)`,
+          `m = ${vals.k} × ${vals.T * vals.T} / 39.478`,
+          `m = ${(vals.k * vals.T * vals.T).toFixed(4)} / 39.478`,
+          `Жауабы: m = ${result.toFixed(4)} кг`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let T = 0.5; T <= 2; T += 0.25) {
+            labels.push(T.toFixed(2));
+            data.push((vals.k * T * T) / (4 * Math.PI * Math.PI));
+          }
+          return { labels, data, xLabel: 'T (с)', yLabel: 'm (кг)' };
+        }
+      },
+      'sp-stiffness': {
+        name: 'Серіппе қатаңдығы (k)',
+        formula: 'k = 4π²m/T²',
+        inputs: [
+          { id: 'm', label: 'Жүк массасы (m)', unit: 'кг', default: 0.5 },
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 1 }
+        ],
+        calculate: (vals) => (4 * Math.PI * Math.PI * vals.m) / (vals.T * vals.T),
+        resultUnit: 'Н/м',
+        solution: (vals, result) => [
+          `Берілгені: m = ${vals.m} кг, T = ${vals.T} с`,
+          `Формула: k = 4π²m/T²`,
+          `Есептеу: k = 4 × 9.8696 × ${vals.m} / ${vals.T}²`,
+          `k = 39.478 × ${vals.m} / ${vals.T * vals.T}`,
+          `k = ${(39.478 * vals.m).toFixed(4)} / ${vals.T * vals.T}`,
+          `Жауабы: k = ${result.toFixed(4)} Н/м`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let m = 0.1; m <= 1; m += 0.1) {
+            labels.push(m.toFixed(1));
+            data.push((4 * Math.PI * Math.PI * m) / (vals.T * vals.T));
+          }
+          return { labels, data, xLabel: 'm (кг)', yLabel: 'k (Н/м)' };
+        }
+      },
+      'th-period': {
+        name: 'Период (T)',
+        formula: 'T = 2π√(LC)',
+        inputs: [
+          { id: 'L', label: 'Индуктивтілік (L)', unit: 'Гн', default: 0.01 },
+          { id: 'C', label: 'Сыйымдылық (C)', unit: 'Ф', default: 0.000001 }
+        ],
+        calculate: (vals) => 2 * Math.PI * Math.sqrt(vals.L * vals.C),
+        resultUnit: 'с',
+        solution: (vals, result) => [
+          `Берілгені: L = ${vals.L} Гн, C = ${vals.C} Ф`,
+          `Формула: T = 2π√(LC)`,
+          `Есептеу: T = 2 × 3.14159 × √(${vals.L} × ${vals.C})`,
+          `T = 6.283 × √(${(vals.L * vals.C).toExponential(4)})`,
+          `T = 6.283 × ${Math.sqrt(vals.L * vals.C).toExponential(4)}`,
+          `Жауабы: T = ${result.toExponential(4)} с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let L = 0.001; L <= 0.02; L += 0.002) {
+            labels.push((L * 1000).toFixed(0));
+            data.push(2 * Math.PI * Math.sqrt(L * vals.C) * 1000);
+          }
+          return { labels, data, xLabel: 'L (мГн)', yLabel: 'T (мс)' };
+        }
+      },
+      'th-frequency': {
+        name: 'Жиілік (ν)',
+        formula: 'ν = 1/(2π√(LC))',
+        inputs: [
+          { id: 'L', label: 'Индуктивтілік (L)', unit: 'Гн', default: 0.01 },
+          { id: 'C', label: 'Сыйымдылық (C)', unit: 'Ф', default: 0.000001 }
+        ],
+        calculate: (vals) => 1 / (2 * Math.PI * Math.sqrt(vals.L * vals.C)),
+        resultUnit: 'Гц',
+        solution: (vals, result) => [
+          `Берілгені: L = ${vals.L} Гн, C = ${vals.C} Ф`,
+          `Формула: ν = 1/(2π√(LC))`,
+          `Есептеу: ν = 1 / (6.283 × √(${vals.L} × ${vals.C}))`,
+          `ν = 1 / (6.283 × ${Math.sqrt(vals.L * vals.C).toExponential(4)})`,
+          `ν = 1 / ${(6.283 * Math.sqrt(vals.L * vals.C)).toExponential(4)}`,
+          `Жауабы: ν = ${result.toFixed(2)} Гц`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let L = 0.001; L <= 0.02; L += 0.002) {
+            labels.push((L * 1000).toFixed(0));
+            data.push(1 / (2 * Math.PI * Math.sqrt(L * vals.C)));
+          }
+          return { labels, data, xLabel: 'L (мГн)', yLabel: 'ν (Гц)' };
+        }
+      },
+      'th-inductance': {
+        name: 'Индуктивтілік (L)',
+        formula: 'L = T²/(4π²C)',
+        inputs: [
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 0.001 },
+          { id: 'C', label: 'Сыйымдылық (C)', unit: 'Ф', default: 0.000001 }
+        ],
+        calculate: (vals) => (vals.T * vals.T) / (4 * Math.PI * Math.PI * vals.C),
+        resultUnit: 'Гн',
+        solution: (vals, result) => [
+          `Берілгені: T = ${vals.T} с, C = ${vals.C} Ф`,
+          `Формула: L = T²/(4π²C)`,
+          `Есептеу: L = ${vals.T}² / (39.478 × ${vals.C})`,
+          `L = ${(vals.T * vals.T).toExponential(4)} / ${(39.478 * vals.C).toExponential(4)}`,
+          `Жауабы: L = ${result.toExponential(4)} Гн`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let T = 0.0005; T <= 0.002; T += 0.0002) {
+            labels.push((T * 1000).toFixed(1));
+            data.push(((T * T) / (4 * Math.PI * Math.PI * vals.C)) * 1000);
+          }
+          return { labels, data, xLabel: 'T (мс)', yLabel: 'L (мГн)' };
+        }
+      },
+      'th-capacitance': {
+        name: 'Сыйымдылық (C)',
+        formula: 'C = T²/(4π²L)',
+        inputs: [
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 0.001 },
+          { id: 'L', label: 'Индуктивтілік (L)', unit: 'Гн', default: 0.01 }
+        ],
+        calculate: (vals) => (vals.T * vals.T) / (4 * Math.PI * Math.PI * vals.L),
+        resultUnit: 'Ф',
+        solution: (vals, result) => [
+          `Берілгені: T = ${vals.T} с, L = ${vals.L} Гн`,
+          `Формула: C = T²/(4π²L)`,
+          `Есептеу: C = ${vals.T}² / (39.478 × ${vals.L})`,
+          `C = ${(vals.T * vals.T).toExponential(4)} / ${(39.478 * vals.L).toFixed(4)}`,
+          `Жауабы: C = ${result.toExponential(4)} Ф`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let T = 0.0005; T <= 0.002; T += 0.0002) {
+            labels.push((T * 1000).toFixed(1));
+            data.push(((T * T) / (4 * Math.PI * Math.PI * vals.L)) * 1000000);
+          }
+          return { labels, data, xLabel: 'T (мс)', yLabel: 'C (мкФ)' };
+        }
+      },
+      'th-omega': {
+        name: 'Циклдық жиілік (ω)',
+        formula: 'ω = 1/√(LC)',
+        inputs: [
+          { id: 'L', label: 'Индуктивтілік (L)', unit: 'Гн', default: 0.01 },
+          { id: 'C', label: 'Сыйымдылық (C)', unit: 'Ф', default: 0.000001 }
+        ],
+        calculate: (vals) => 1 / Math.sqrt(vals.L * vals.C),
+        resultUnit: 'рад/с',
+        solution: (vals, result) => [
+          `Берілгені: L = ${vals.L} Гн, C = ${vals.C} Ф`,
+          `Формула: ω = 1/√(LC)`,
+          `Есептеу: ω = 1 / √(${vals.L} × ${vals.C})`,
+          `ω = 1 / √(${(vals.L * vals.C).toExponential(4)})`,
+          `ω = 1 / ${Math.sqrt(vals.L * vals.C).toExponential(4)}`,
+          `Жауабы: ω = ${result.toFixed(2)} рад/с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let L = 0.001; L <= 0.02; L += 0.002) {
+            labels.push((L * 1000).toFixed(0));
+            data.push(1 / Math.sqrt(L * vals.C));
+          }
+          return { labels, data, xLabel: 'L (мГн)', yLabel: 'ω (рад/с)' };
+        }
+      },
+      'wv-wavelength': {
+        name: 'Толқын ұзындығы (λ)',
+        formula: 'λ = vT = v/ν',
+        inputs: [
+          { id: 'v', label: 'Толқын жылдамдығы (v)', unit: 'м/с', default: 340 },
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 0.01 }
+        ],
+        calculate: (vals) => vals.v * vals.T,
+        resultUnit: 'м',
+        solution: (vals, result) => [
+          `Берілгені: v = ${vals.v} м/с, T = ${vals.T} с`,
+          `Формула: λ = v × T`,
+          `Есептеу: λ = ${vals.v} × ${vals.T}`,
+          `Жауабы: λ = ${result.toFixed(4)} м`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let T = 0.005; T <= 0.02; T += 0.002) {
+            labels.push((T * 1000).toFixed(0));
+            data.push(vals.v * T);
+          }
+          return { labels, data, xLabel: 'T (мс)', yLabel: 'λ (м)' };
+        }
+      },
+      'wv-velocity': {
+        name: 'Толқын жылдамдығы (v)',
+        formula: 'v = λν = λ/T',
+        inputs: [
+          { id: 'lambda', label: 'Толқын ұзындығы (λ)', unit: 'м', default: 3.4 },
+          { id: 'T', label: 'Период (T)', unit: 'с', default: 0.01 }
+        ],
+        calculate: (vals) => vals.lambda / vals.T,
+        resultUnit: 'м/с',
+        solution: (vals, result) => [
+          `Берілгені: λ = ${vals.lambda} м, T = ${vals.T} с`,
+          `Формула: v = λ / T`,
+          `Есептеу: v = ${vals.lambda} / ${vals.T}`,
+          `Жауабы: v = ${result.toFixed(2)} м/с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let lambda = 1; lambda <= 10; lambda += 1) {
+            labels.push(lambda.toFixed(0));
+            data.push(lambda / vals.T);
+          }
+          return { labels, data, xLabel: 'λ (м)', yLabel: 'v (м/с)' };
+        }
+      },
+      'wv-period': {
+        name: 'Толқын периоды (T)',
+        formula: 'T = λ/v = 1/ν',
+        inputs: [
+          { id: 'lambda', label: 'Толқын ұзындығы (λ)', unit: 'м', default: 3.4 },
+          { id: 'v', label: 'Толқын жылдамдығы (v)', unit: 'м/с', default: 340 }
+        ],
+        calculate: (vals) => vals.lambda / vals.v,
+        resultUnit: 'с',
+        solution: (vals, result) => [
+          `Берілгені: λ = ${vals.lambda} м, v = ${vals.v} м/с`,
+          `Формула: T = λ / v`,
+          `Есептеу: T = ${vals.lambda} / ${vals.v}`,
+          `Жауабы: T = ${result.toFixed(6)} с`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let lambda = 1; lambda <= 10; lambda += 1) {
+            labels.push(lambda.toFixed(0));
+            data.push((lambda / vals.v) * 1000);
+          }
+          return { labels, data, xLabel: 'λ (м)', yLabel: 'T (мс)' };
+        }
+      },
+      'wv-frequency': {
+        name: 'Толқын жиілігі (ν)',
+        formula: 'ν = v/λ = 1/T',
+        inputs: [
+          { id: 'v', label: 'Толқын жылдамдығы (v)', unit: 'м/с', default: 340 },
+          { id: 'lambda', label: 'Толқын ұзындығы (λ)', unit: 'м', default: 3.4 }
+        ],
+        calculate: (vals) => vals.v / vals.lambda,
+        resultUnit: 'Гц',
+        solution: (vals, result) => [
+          `Берілгені: v = ${vals.v} м/с, λ = ${vals.lambda} м`,
+          `Формула: ν = v / λ`,
+          `Есептеу: ν = ${vals.v} / ${vals.lambda}`,
+          `Жауабы: ν = ${result.toFixed(2)} Гц`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let lambda = 1; lambda <= 10; lambda += 1) {
+            labels.push(lambda.toFixed(0));
+            data.push(vals.v / lambda);
+          }
+          return { labels, data, xLabel: 'λ (м)', yLabel: 'ν (Гц)' };
+        }
+      },
+      'wv-equation': {
+        name: 'Толқын теңдеуі',
+        formula: 'y = A·sin(ωt - kx)',
+        inputs: [
+          { id: 'A', label: 'Амплитуда (A)', unit: 'м', default: 0.1 },
+          { id: 'omega', label: 'Циклдық жиілік (ω)', unit: 'рад/с', default: 6.28 },
+          { id: 't', label: 'Уақыт (t)', unit: 'с', default: 1 },
+          { id: 'k', label: 'Толқын саны (k)', unit: 'рад/м', default: 2 },
+          { id: 'x', label: 'Координата (x)', unit: 'м', default: 0.5 }
+        ],
+        calculate: (vals) => vals.A * Math.sin(vals.omega * vals.t - vals.k * vals.x),
+        resultUnit: 'м',
+        solution: (vals, result) => [
+          `Берілгені: A = ${vals.A} м, ω = ${vals.omega} рад/с, t = ${vals.t} с, k = ${vals.k} рад/м, x = ${vals.x} м`,
+          `Формула: y = A × sin(ωt - kx)`,
+          `Есептеу: y = ${vals.A} × sin(${vals.omega} × ${vals.t} - ${vals.k} × ${vals.x})`,
+          `y = ${vals.A} × sin(${vals.omega * vals.t} - ${vals.k * vals.x})`,
+          `y = ${vals.A} × sin(${vals.omega * vals.t - vals.k * vals.x})`,
+          `y = ${vals.A} × ${Math.sin(vals.omega * vals.t - vals.k * vals.x).toFixed(4)}`,
+          `Жауабы: y = ${result.toFixed(6)} м`
+        ],
+        graphData: (vals) => {
+          const labels = [];
+          const data = [];
+          for (let x = 0; x <= 3; x += 0.1) {
+            labels.push(x.toFixed(1));
+            data.push(vals.A * Math.sin(vals.omega * vals.t - vals.k * x));
+          }
+          return { labels, data, xLabel: 'x (м)', yLabel: 'y (м)' };
+        }
+      },
+'osc-sin': {
+  name: 'Тербеліс теңдеуі (sin)',
+  formula: 'x = A·sin(ωt + φ)',
+  inputs: [
+    { id: 'A', label: 'Амплитуда (A)', unit: 'м', default: 1 },
+    { id: 'omega', label: 'Бұрыштық жиілік (ω)', unit: 'рад/с', default: 2 },
+    { id: 'phi', label: 'Фаза (φ)', unit: 'рад', default: 0 },
+    { id: 't', label: 'Уақыт (t)', unit: 'с', default: 1 }
+  ],
+
+  calculate: (vals) => vals.A * Math.sin(vals.omega * vals.t + vals.phi),
+
+  resultUnit: 'м',
+
+  solution: (vals, result) => [
+    `Формула: x = A sin(ωt + φ)`,
+    `Есептеу: x = ${vals.A} sin(${vals.omega} × ${vals.t} + ${vals.phi})`,
+    `Жауабы: x = ${result.toFixed(4)} м`
+  ],
+
+  graphData: (vals) => {
+    const labels = [];
+    const data = [];
+
+    for (let t = 0; t <= 10; t += 0.1) {
+      labels.push(t.toFixed(1));
+      data.push(vals.A * Math.sin(vals.omega * t + vals.phi));
+    }
+
+    return { labels, data, xLabel: 't (с)', yLabel: 'x (м)' };
+  }
+},
+'osc-cos': {
+  name: 'Тербеліс теңдеуі (cos)',
+  formula: 'x = A·cos(ωt + φ)',
+  inputs: [
+    { id: 'A', label: 'Амплитуда (A)', unit: 'м', default: 1 },
+    { id: 'omega', label: 'Бұрыштық жиілік (ω)', unit: 'рад/с', default: 2 },
+    { id: 'phi', label: 'Фаза (φ)', unit: 'рад', default: 0 },
+    { id: 't', label: 'Уақыт (t)', unit: 'с', default: 1 }
+  ],
+
+  calculate: (vals) => vals.A * Math.cos(vals.omega * vals.t + vals.phi),
+
+  resultUnit: 'м',
+
+  solution: (vals, result) => [
+    `Формула: x = A cos(ωt + φ)`,
+    `Есептеу: x = ${vals.A} cos(${vals.omega} × ${vals.t} + ${vals.phi})`,
+    `Жауабы: x = ${result.toFixed(4)} м`
+  ],
+
+  graphData: (vals) => {
+    const labels = [];
+    const data = [];
+
+    for (let t = 0; t <= 10; t += 0.1) {
+      labels.push(t.toFixed(1));
+      data.push(vals.A * Math.cos(vals.omega * t + vals.phi));
+    }
+
+    return { labels, data, xLabel: 't (с)', yLabel: 'x (м)' };
+  }
+}
+
+  
+    };
+
+    function selectFormula(formulaId) {
+      currentFormula = formulaId;
+      const formula = formulas[formulaId];
+      
+      document.getElementById('calculator-input').classList.remove('hidden');
+      document.getElementById('calc-title').textContent = formula.name;
+      document.getElementById('formula-display-text').textContent = formula.formula;
+      
+      const inputsContainer = document.getElementById('calc-inputs');
+      inputsContainer.innerHTML = '';
+      
+      formula.inputs.forEach(input => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <label class="block text-sm font-medium text-gray-700 mb-1">${input.label} (${input.unit})</label>
+          <input type="number" id="input-${input.id}" value="${input.default}" step="any"
+            class="input-field w-full px-4 py-2 rounded-lg outline-none">
+        `;
+        inputsContainer.appendChild(div);
+      });
+      
+      document.getElementById('calc-result').classList.add('hidden');
+      document.getElementById('calc-graph').classList.add('hidden');
+    }
+
+    function calculateFormula() {
+      if (!currentFormula) return;
+      
+      const formula = formulas[currentFormula];
+      const vals = {};
+      
+      formula.inputs.forEach(input => {
+        vals[input.id] = parseFloat(document.getElementById(`input-${input.id}`).value) || 0;
+      });
+      
+      const result = formula.calculate(vals);
+      
+      document.getElementById('calc-result').classList.remove('hidden');
+      document.getElementById('result-value').textContent = `${result.toFixed(6)} ${formula.resultUnit}`;
+      
+      const solutionSteps = formula.solution(vals, result);
+      document.getElementById('step-solution').innerHTML = solutionSteps.map((step, i) => 
+        `<div class="${i === solutionSteps.length - 1 ? 'font-bold text-green-700' : ''}">${i + 1}. ${step}</div>`
+      ).join('');
+      
+      // Draw graph
+      document.getElementById('calc-graph').classList.remove('hidden');
+      const graphData = formula.graphData(vals);
+      
+      if (formulaChart) {
+        formulaChart.destroy();
+      }
+      
+      const ctx = document.getElementById('formula-chart').getContext('2d');
+      formulaChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: graphData.labels,
+          datasets: [{
+            label: graphData.yLabel,
+            data: graphData.data,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            x: { title: { display: true, text: graphData.xLabel } },
+            y: { title: { display: true, text: graphData.yLabel } }
+          }
+        }
+      });
+    }
+
+    // Lab Section
+    let mathPendulumAnimation = null;
+    let mathPendulumTime = 0;
+    let mathPendulumCount = 0;
+    let mathPendulumRunning = false;
+    let lastAngleSign = 1;
+
+    function updateMathPendulum() {
+      const length = parseFloat(document.getElementById('mp-length').value);
+      const angle = parseFloat(document.getElementById('mp-angle').value);
+      const gravity = parseFloat(document.getElementById('mp-gravity').value);
+      
+      document.getElementById('mp-length-val').textContent = length.toFixed(1);
+      document.getElementById('mp-angle-val').textContent = angle;
+      document.getElementById('mp-gravity-val').textContent = gravity;
+      
+      const period = 2 * Math.PI * Math.sqrt(length / gravity);
+      const frequency = 1 / period;
+      
+      document.getElementById('mp-period-display').textContent = period.toFixed(2) + ' с';
+      document.getElementById('mp-freq-display').textContent = frequency.toFixed(2) + ' Гц';
+    }
+
+    function startMathPendulum() {
+      if (mathPendulumRunning) return;
+      mathPendulumRunning = true;
+      
+      const length = parseFloat(document.getElementById('mp-length').value);
+      const angle = parseFloat(document.getElementById('mp-angle').value) * Math.PI / 180;
+      const gravity = parseFloat(document.getElementById('mp-gravity').value);
+      
+      const period = 2 * Math.PI * Math.sqrt(length / gravity);
+      const omega = 2 * Math.PI / period;
+      const stringLength = 50 + length * 60;
+      
+      let startTime = Date.now();
+      
+      function animate() {
+        if (!mathPendulumRunning) return;
+        
+        const elapsed = (Date.now() - startTime) / 1000;
+        mathPendulumTime = elapsed;
+        
+        const currentAngle = angle * Math.cos(omega * elapsed);
+        const currentSign = Math.sign(currentAngle);
+        
+        if (lastAngleSign !== currentSign && currentSign === 1) {
+          mathPendulumCount++;
+          document.getElementById('mp-counter').textContent = mathPendulumCount;
+        }
+        lastAngleSign = currentSign;
+        
+        document.getElementById('mp-timer').textContent = elapsed.toFixed(2) + ' с';
+        
+        const bobX = 150 + Math.sin(currentAngle) * stringLength;
+        const bobY = 30 + Math.cos(currentAngle) * stringLength;
+        
+        document.getElementById('mp-string').setAttribute('x2', bobX);
+        document.getElementById('mp-string').setAttribute('y2', bobY);
+        document.getElementById('mp-bob').setAttribute('cx', bobX);
+        document.getElementById('mp-bob').setAttribute('cy', bobY);
+        
+        mathPendulumAnimation = requestAnimationFrame(animate);
+      }
+      
+      animate();
+    }
+
+    function stopMathPendulum() {
+      mathPendulumRunning = false;
+      if (mathPendulumAnimation) {
+        cancelAnimationFrame(mathPendulumAnimation);
+      }
+    }
+
+    function resetMathPendulum() {
+      stopMathPendulum();
+      mathPendulumTime = 0;
+      mathPendulumCount = 0;
+      lastAngleSign = 1;
+      
+      document.getElementById('mp-timer').textContent = '0.00 с';
+      document.getElementById('mp-counter').textContent = '0';
+      document.getElementById('mp-string').setAttribute('x2', 150);
+      document.getElementById('mp-string').setAttribute('y2', 200);
+      document.getElementById('mp-bob').setAttribute('cx', 150);
+      document.getElementById('mp-bob').setAttribute('cy', 200);
+    }
+
+    // Spring Pendulum
+    let springPendulumAnimation = null;
+    let springPendulumTime = 0;
+    let springPendulumCount = 0;
+    let springPendulumRunning = false;
+    let lastSpringDir = 1;
+
+    function updateSpringPendulum() {
+      const mass = parseFloat(document.getElementById('sp-mass-input').value);
+      const k = parseFloat(document.getElementById('sp-k').value);
+      const amp = parseFloat(document.getElementById('sp-amp').value);
+      
+      document.getElementById('sp-mass-val').textContent = mass.toFixed(1);
+      document.getElementById('sp-k-val').textContent = k;
+      document.getElementById('sp-amp-val').textContent = amp;
+      
+      const period = 2 * Math.PI * Math.sqrt(mass / k);
+      const frequency = 1 / period;
+      
+      document.getElementById('sp-period-display').textContent = period.toFixed(2) + ' с';
+      document.getElementById('sp-freq-display').textContent = frequency.toFixed(2) + ' Гц';
+    }
+
+    function startSpringPendulum() {
+      if (springPendulumRunning) return;
+      springPendulumRunning = true;
+      
+      const mass = parseFloat(document.getElementById('sp-mass-input').value);
+      const k = parseFloat(document.getElementById('sp-k').value);
+      const amp = parseFloat(document.getElementById('sp-amp').value) * 5;
+      
+      const period = 2 * Math.PI * Math.sqrt(mass / k);
+      const omega = 2 * Math.PI / period;
+      
+      let startTime = Date.now();
+      
+      function animate() {
+        if (!springPendulumRunning) return;
+        
+        const elapsed = (Date.now() - startTime) / 1000;
+        springPendulumTime = elapsed;
+        
+        const displacement = amp * Math.cos(omega * elapsed);
+        const currentDir = Math.sign(displacement);
+        
+        if (lastSpringDir !== currentDir && currentDir === 1) {
+          springPendulumCount++;
+          document.getElementById('sp-counter').textContent = springPendulumCount;
+        }
+        lastSpringDir = currentDir;
+        
+        document.getElementById('sp-timer').textContent = elapsed.toFixed(2) + ' с';
+        
+        const massY = 180 + displacement;
+        document.getElementById('sp-mass').setAttribute('y', massY);
+        
+        // Update spring path
+        const springPath = generateSpringPath(150, 30, massY);
+        document.getElementById('sp-spring').setAttribute('d', springPath);
+        
+        springPendulumAnimation = requestAnimationFrame(animate);
+      }
+      
+      animate();
+    }
+
+    function generateSpringPath(x, startY, endY) {
+      const coils = 8;
+      const width = 15;
+      const length = endY - startY;
+      const coilHeight = length / coils;
+      
+      let path = `M${x},${startY}`;
+      for (let i = 0; i < coils; i++) {
+        const y1 = startY + i * coilHeight + coilHeight * 0.25;
+        const y2 = startY + i * coilHeight + coilHeight * 0.75;
+        const y3 = startY + (i + 1) * coilHeight;
+        path += ` L${x - width},${y1} L${x + width},${y2} L${x},${y3}`;
+      }
+      return path;
+    }
+
+    function stopSpringPendulum() {
+      springPendulumRunning = false;
+      if (springPendulumAnimation) {
+        cancelAnimationFrame(springPendulumAnimation);
+      }
+    }
+
+    function resetSpringPendulum() {
+      stopSpringPendulum();
+      springPendulumTime = 0;
+      springPendulumCount = 0;
+      lastSpringDir = 1;
+      
+      document.getElementById('sp-timer').textContent = '0.00 с';
+      document.getElementById('sp-counter').textContent = '0';
+      document.getElementById('sp-mass').setAttribute('y', 180);
+      document.getElementById('sp-spring').setAttribute('d', generateSpringPath(150, 30, 180));
+    }
+
+    // Wave Demo
+    let waveAnimation = null;
+    let waveRunning = false;
+    let wavePhase = 0;
+
+    function updateWaveDemo() {
+      document.getElementById('wave-amp-val').textContent = document.getElementById('wave-amp').value;
+      document.getElementById('wave-length-val').textContent = document.getElementById('wave-length').value;
+      document.getElementById('wave-speed-val').textContent = document.getElementById('wave-speed').value;
+    }
+
+    function startWaveDemo() {
+      if (waveRunning) return;
+      waveRunning = true;
+      
+      const amp = parseFloat(document.getElementById('wave-amp').value);
+      const wavelength = parseFloat(document.getElementById('wave-length').value);
+      const speed = parseFloat(document.getElementById('wave-speed').value);
+      
+      // Setup longitudinal wave particles
+      const longWaveContainer = document.getElementById('longitudinal-wave');
+      longWaveContainer.innerHTML = '';
+      for (let i = 0; i < 20; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'w-3 h-3 rounded-full bg-blue-500 inline-block mx-1';
+        particle.id = `particle-${i}`;
+        longWaveContainer.appendChild(particle);
+      }
+      
+      function animate() {
+        if (!waveRunning) return;
+        
+        wavePhase += speed * 0.02;
+        
+        // Transverse wave
+        let path = 'M0,50';
+        for (let x = 0; x <= 400; x += 5) {
+          const y = 50 + amp * Math.sin((x / wavelength) * 2 * Math.PI - wavePhase);
+          path += ` L${x},${y}`;
+        }
+        document.getElementById('trans-wave-path').setAttribute('d', path);
+        
+        // Longitudinal wave
+        for (let i = 0; i < 20; i++) {
+          const particle = document.getElementById(`particle-${i}`);
+          if (particle) {
+            const offset = (amp / 3) * Math.sin((i / 5) * 2 * Math.PI - wavePhase);
+            particle.style.marginLeft = `${4 + offset}px`;
+            particle.style.marginRight = `${4 - offset}px`;
+          }
+        }
+        
+        waveAnimation = requestAnimationFrame(animate);
+      }
+      
+      animate();
+    }
+
+    function stopWaveDemo() {
+      waveRunning = false;
+      if (waveAnimation) {
+        cancelAnimationFrame(waveAnimation);
+      }
+    }
+
+
+
+    // Echo Demo
+    let echoAnimation = null;
+    let echoRunning = false;
+
+    function updateEchoDemo() {
+      const dist = parseFloat(document.getElementById('echo-dist').value);
+      document.getElementById('echo-dist-val').textContent = dist;
+      
+      const echoTime = (2 * dist) / 340;
+      document.getElementById('echo-time').textContent = echoTime.toFixed(2) + ' с';
+    }
+
+    function startEchoDemo() {
+      if (echoRunning) return;
+      echoRunning = true;
+      
+      const container = document.getElementById('echo-waves-container');
+      container.innerHTML = '';
+      document.getElementById('echo-message').classList.add('hidden');
+      
+      const dist = parseFloat(document.getElementById('echo-dist').value);
+      const totalTime = (2 * dist) / 340;
+      
+      // Create outgoing wave
+      const outWave = document.createElement('div');
+      outWave.className = 'absolute left-0 top-1/2 transform -translate-y-1/2 w-16 h-16 rounded-full border-4 border-blue-400 opacity-80';
+      outWave.style.animation = `echoOut ${totalTime/2}s ease-out forwards`;
+      container.appendChild(outWave);
+      
+      // Create return wave after half time
+      setTimeout(() => {
+        const returnWave = document.createElement('div');
+        returnWave.className = 'absolute right-0 top-1/2 transform -translate-y-1/2 w-16 h-16 rounded-full border-4 border-green-400 opacity-80';
+        returnWave.style.animation = `echoReturn ${totalTime/2}s ease-out forwards`;
+        container.appendChild(returnWave);
+      }, totalTime * 500);
+      
+      // Show echo message
+      setTimeout(() => {
+        document.getElementById('echo-message').classList.remove('hidden');
+        echoRunning = false;
+      }, totalTime * 1000);
+      
+      // Add keyframe animations
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes echoOut {
+          0% { left: 0; opacity: 1; }
+          100% { left: calc(100% - 64px); opacity: 0.3; }
+        }
+        @keyframes echoReturn {
+          0% { right: 0; opacity: 1; }
+          100% { right: calc(100% - 64px); opacity: 0.3; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    function resetEchoDemo() {
+      echoRunning = false;
+      document.getElementById('echo-waves-container').innerHTML = '';
+      document.getElementById('echo-message').classList.add('hidden');
+    }
+
+    // Quiz Data
+    const quizQuestions = [
+      {
+        id: 1,
+        question: "Тербеліс дегеніміз не?",
+        options: ["Бір бағытта қозғалыс", "Уақыт бойынша қайталанатын процесс", "Түзі сызықты қозғалыс", "Айналмалы қозғалыс"],
+        correct: 1,
+        explanation: "Тербеліс — уақыт бойынша қайталанатын процесс. Оны механикалық және электромагниттік деп бөлінеді."
+      },
+      {
+        id: 2,
+        question: "Период дегеніміз не?",
+        options: ["Тербелістің амплитудасы", "Бір толық тербеліс жасауға кететін уақыт", "Жиілік мәні", "Толқын ұзындығы"],
+        correct: 1,
+        explanation: "Период (T) — бір толық тербеліс жасауға кететін уақыт, секундпен өлшенеді."
+      },
+      {
+        id: 3,
+        question: "Жиілік мәнінің өлшем бірлігі қандай?",
+        options: ["Секунд", "Метр", "Герц", "Килограмм"],
+        correct: 2,
+        explanation: "Жиілік (ν) — бір секундта жасалатын тербеліс саны, Герцпен (Гц) өлшенеді."
+      },
+      {
+        id: 4,
+        question: "Математикалық маятниктің периодын қандай формула арқылы есептейміз?",
+        options: ["T = 2π√(m/k)", "T = 2π√(l/g)", "T = 2π√(LC)", "T = λ/v"],
+        correct: 1,
+        explanation: "Математикалық маятниктің периоды: T = 2π√(l/g), мұндағы l — жіп ұзындығы, g — еркін түсу үдеуі."
+      },
+      {
+        id: 5,
+        question: "Серіппелі маятниктің периодын қандай параметрлер анықтайды?",
+        options: ["Тек жүк массасы", "Тек серіппе қатаңдығы", "Жүк массасы мен серіппе қатаңдығы", "Серіппенің материалы"],
+        correct: 2,
+        explanation: "Серіппелі маятниктің периоды: T = 2π√(m/k), мұндағы m — жүк массасы, k — серіппе қатаңдығы."
+      },
+      {
+        id: 6,
+        question: "Толқын дегеніміз не?",
+        options: ["Материалдың қозғалуы", "Тербелістердің кеңістікте таралуы", "Энергия бөлінуі", "Температураның өзгеруі"],
+        correct: 1,
+        explanation: "Толқын — тербелістердің кеңістікте таралуы. Энергия тасымалданады, бірақ зат тасымалданбайды."
+      },
+      {
+        id: 7,
+        question: "Көлденең толқындарға қандай мысалды келтіруге болады?",
+        options: ["Дыбыс толқындары", "Жарық толқындары", "Төлеуліш толқындары", "Гравитациялық толқындары"],
+        correct: 1,
+        explanation: "Жарық толқындары — көлденең толқындардың классикалық мысалы. Бөлшектер тербелісі толқын таралу бағытына перпендикуляр."
+      },
+      {
+        id: 8,
+        question: "Бойлық толқындарына мысал келтіріңіз.",
+        options: ["Жіптің тербеленісінің толқындары", "Дыбыс толқындары", "Жарық толқындары", "Электр толқындары"],
+        correct: 1,
+        explanation: "Дыбыс толқындары — бойлық толқындардың мысалы. Бөлшектер тербелісі толқын таралу бағытымен бірдей."
+      },
+      {
+        id: 9,
+        question: "Ауадағы дыбыс толқынының жылдамдығы қандай?",
+        options: ["200 м/с", "340 м/с", "3×10⁸ м/с", "500 м/с"],
+        correct: 1,
+        explanation: "Ауадағы дыбыс толқынының жылдамдығы болжамдық 340 м/с (температураға байланысты)."
+      },
+      {
+        id: 10,
+        question: "Жарықтың вакуумдағы жылдамдығы қандай?",
+        options: ["340 м/с", "3×10⁷ м/с", "3×10⁸ м/с", "9.8 м/с²"],
+        correct: 2,
+        explanation: "Жарықтың вакуумдағы жылдамдығы c = 3×10⁸ м/с, ол ең жылдам физикалық объект."
+      },
+      {
+        id: 11,
+        question: "Толқын ұзындығын қандай формула арқылы табамыз?",
+        options: ["λ = v/T", "λ = vT", "λ = v×ν", "λ = T/v"],
+        correct: 1,
+        explanation: "Толқын ұзындығы: λ = vT = v/ν, мұндағы v — толқын жылдамдығы, T — период, ν — жиілік."
+      },
+      {
+        id: 12,
+        question: "Жаңғырық (эхо) естілу үшін ең аз қашықтық қандай?",
+        options: ["5 м", "10 м", "17 м", "25 м"],
+        correct: 2,
+        explanation: "Эхо естілу үшін қашықтық кемінде 17 м болуы керек (дыбыс 0.1 с-тан көп уақыт жүруі тиіс)."
+      },
+      {
+        id: 13,
+        question: "Электромагниттік толқындар қалай таралады?",
+        options: ["Тек орта арқылы ғана", "Тек вакуумда таралады", "Вакуумда да, орта арқылы да таралады", "Тек металда таралады"],
+        correct: 2,
+        explanation: "Электромагниттік толқындар вакуумда да, орта арқылы да таралады. Вакуумда жарықтың жылдамдығымен таралады."
+      },
+      {
+        id: 14,
+        question: "Томсон формуласы қалай жазылады?",
+        options: ["T = 2π√(m/k)", "T = 2π√(l/g)", "T = 2π√(LC)", "T = √(LC)"],
+        correct: 2,
+        explanation: "Томсон формуласы: T = 2π√(LC), мұндағы L — индуктивтілік, C — сыйымдылық."
+      },
+      {
+        id: 15,
+        question: "Адам құлағы қандай диапазондағы дыбыстарды естей алады?",
+        options: ["1-100 Гц", "20-20000 Гц", "100-1000 Гц", "1000-10000 Гц"],
+        correct: 1,
+        explanation: "Адам құлағы 20 Гц-тен 20000 Гц (20 кГц) дейіндегі дыбыстарды естей алады."
+      }
+    ];
+
+    const matchingItems = [
+      {
+        wave: "Радио толқындары",
+        description: "Теледәйын, радио, Wi-Fi пайдаланылады",
+        correct: 0
+      },
+      {
+        wave: "Инфрақызыл сәулелену",
+        description: "Жылуды сезініп жібереді, термография құралдарында",
+        correct: 1
+      },
+      {
+        wave: "Көрінетін жарық",
+        description: "Адам көзі аңғара алатын (380-760 нм)",
+        correct: 2
+      },
+      {
+        wave: "Ультрафиол сәулелену",
+        description: "Күннің UV сәулелері, солярий құралдарында",
+        correct: 3
+      },
+      {
+        wave: "Рентген сәулелері",
+        description: "Медициналық диагностикада пайдаланылады",
+        correct: 4
+      },
+      {
+        wave: "Гамма сәулелену",
+        description: "Ең қатты сәулелену, радиоактивтіліктен шығады",
+        correct: 5
+      }
+    ];
+
+    // Quiz Variables
+    let currentQuestionIndex = 0;
+    let userAnswers = [];
+    let currentQuizType = null;
+    let matchingConnections = {};
+    let matchingShuffled = [];
+
+    function startQuiz(type) {
+      currentQuizType = type;
+      document.getElementById('quiz-type-selection').classList.add('hidden');
+      
+      if (type === 'multiplechoice') {
+        document.getElementById('multiplechoice-quiz').classList.remove('hidden');
+        currentQuestionIndex = 0;
+        userAnswers = new Array(quizQuestions.length).fill(null);
+        showQuestion();
+      } else if (type === 'matching') {
+        document.getElementById('matching-quiz').classList.remove('hidden');
+        initializeMatching();
+      }
+    }
+
+    function showQuestion() {
+      if (currentQuestionIndex >= quizQuestions.length) {
+        showResults();
+        return;
+      }
+      
+      const question = quizQuestions[currentQuestionIndex];
+      document.getElementById('quiz-question-num').textContent = `Сұрақ ${currentQuestionIndex + 1} / ${quizQuestions.length}`;
+      document.getElementById('quiz-question').textContent = question.question;
+      
+      const progress = ((currentQuestionIndex + 1) / quizQuestions.length) * 100;
+      document.getElementById('quiz-progress-bar').style.width = progress + '%';
+      
+      const optionsContainer = document.getElementById('quiz-options');
+      optionsContainer.innerHTML = '';
+      
+      question.options.forEach((option, index) => {
+        const div = document.createElement('div');
+        const isSelected = userAnswers[currentQuestionIndex] === index;
+        div.className = `bg-white border-2 p-4 rounded-lg cursor-pointer transition-all ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-blue-300'}`;
+        div.innerHTML = `
+          <label class="flex items-center cursor-pointer">
+            <input type="radio" name="option" value="${index}" ${isSelected ? 'checked' : ''} 
+              onchange="selectAnswer(${index})" class="mr-3">
+            <span class="text-gray-800">${option}</span>
+          </label>
+        `;
+        optionsContainer.appendChild(div);
+      });
+    }
+
+    function selectAnswer(index) {
+      userAnswers[currentQuestionIndex] = index;
+      showQuestion();
+    }
+
+    function nextQuestion() {
+      if (currentQuestionIndex < quizQuestions.length - 1) {
+        currentQuestionIndex++;
+        showQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function prevQuestion() {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        showQuestion();
+      }
+    }
+
+    function showResults() {
+      document.getElementById('multiplechoice-quiz').children[0].classList.add('hidden');
+      document.getElementById('quiz-results').classList.remove('hidden');
+      
+      let correct = 0;
+      const detailsHTML = [];
+      
+      quizQuestions.forEach((question, index) => {
+        const userAnswer = userAnswers[index];
+        const isCorrect = userAnswer === question.correct;
+        if (isCorrect) correct++;
+        
+        const status = isCorrect ? '✅ Дұрыс' : '❌ Қате';
+        detailsHTML.push(`
+          <div class="bg-white rounded-lg p-4 border-l-4 ${isCorrect ? 'border-green-500' : 'border-red-500'}">
+            <div class="font-semibold text-gray-800 mb-1">${question.question}</div>
+            <div class="text-sm text-gray-600 mb-2">
+              <span class="font-semibold">${status}:</span> ${question.options[userAnswer] || 'Жауап беріңіз'}
+            </div>
+            ${!isCorrect ? `<div class="text-sm text-blue-600"><strong>Дұрыс жауап:</strong> ${question.options[question.correct]}</div>` : ''}
+            <div class="text-sm text-gray-500 mt-2"><strong>Түсіндіру:</strong> ${question.explanation}</div>
+          </div>
+        `);
+      });
+      
+      const incorrect = quizQuestions.length - correct;
+      const percentage = Math.round((correct / quizQuestions.length) * 100);
+      
+      document.getElementById('results-correct').textContent = correct;
+      document.getElementById('results-incorrect').textContent = incorrect;
+      document.getElementById('results-percentage').textContent = percentage + '%';
+      document.getElementById('results-details').innerHTML = detailsHTML.join('');
+    }
+
+    function initializeMatching() {
+      // Shuffle right side
+      matchingShuffled = [...matchingItems].sort(() => Math.random() - 0.5);
+      matchingConnections = {};
+      
+      const leftContainer = document.getElementById('matching-left');
+      const rightContainer = document.getElementById('matching-right');
+      
+      leftContainer.innerHTML = '';
+      rightContainer.innerHTML = '';
+      
+      matchingItems.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'bg-blue-50 border-2 border-blue-300 rounded-lg p-4 cursor-move select-none hover:bg-blue-100 transition-all';
+        div.id = `left-${index}`;
+        div.textContent = item.wave;
+        div.draggable = true;
+        div.ondragstart = (e) => {
+          e.dataTransfer.effectAllowed = 'link';
+          e.dataTransfer.setData('leftId', index);
+        };
+        leftContainer.appendChild(div);
+      });
+      
+      matchingShuffled.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'bg-purple-50 border-2 border-purple-300 rounded-lg p-4 cursor-move select-none hover:bg-purple-100 transition-all';
+        div.id = `right-${index}`;
+        div.textContent = item.description;
+        div.draggable = true;
+        div.ondragstart = (e) => {
+          e.dataTransfer.effectAllowed = 'link';
+          e.dataTransfer.setData('rightId', index);
+        };
+        div.ondragover = (e) => e.preventDefault();
+        div.ondrop = (e) => {
+          e.preventDefault();
+          const leftId = e.dataTransfer.getData('leftId');
+          if (leftId !== '') {
+            matchingConnections[leftId] = index;
+            updateMatchingDisplay();
+          }
+        };
+        rightContainer.appendChild(div);
+      });
+      
+      updateMatchingDisplay();
+    }
+
+    function updateMatchingDisplay() {
+      const connections = document.getElementById('matching-connections');
+      connections.innerHTML = '<h4 class="font-semibold text-gray-700 mb-3">Сәйкестіктер:</h4>';
+      
+      Object.keys(matchingConnections).forEach(leftId => {
+        const rightId = matchingConnections[leftId];
+        const connection = document.createElement('div');
+        connection.className = 'bg-gray-50 rounded-lg p-3 flex justify-between items-center';
+        connection.innerHTML = `
+          <span class="text-sm">${matchingItems[leftId].wave}</span>
+          <span class="text-gray-400">→</span>
+          <span class="text-sm">${matchingShuffled[rightId].description}</span>
+          <button onclick="removeConnection(${leftId})" class="text-red-500 hover:text-red-700 ml-2">✕</button>
+        `;
+        connections.appendChild(connection);
+      });
+    }
+
+    function removeConnection(leftId) {
+      delete matchingConnections[leftId];
+      updateMatchingDisplay();
+    }
+
+    function resetMatching() {
+      initializeMatching();
+    }
+
+    function checkMatching() {
+      let correct = 0;
+      const details = [];
+      
+      matchingItems.forEach((item, index) => {
+        const userConnection = matchingConnections[index];
+        if (userConnection !== undefined) {
+          const isCorrect = matchingShuffled[userConnection].correct === index;
+          if (isCorrect) {
+            correct++;
+            details.push(`<div class="bg-green-50 border border-green-200 rounded-lg p-3">✅ ${item.wave}</div>`);
+          } else {
+            details.push(`<div class="bg-red-50 border border-red-200 rounded-lg p-3">❌ ${item.wave}<br><small>Дұрыс: ${matchingItems[matchingShuffled[userConnection].correct].wave}</small></div>`);
+          }
+        } else {
+          details.push(`<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">⚠️ ${item.wave} - сәйкестіндірілмеген</div>`);
+        }
+      });
+      
+      document.getElementById('matching-quiz').children[0].classList.add('hidden');
+      document.getElementById('matching-results').classList.remove('hidden');
+      document.getElementById('matching-correct-details').innerHTML = details.join('');
+    }
+
+    function backToQuizMenu() {
+      // Reset all quiz elements
+      document.getElementById('quiz-type-selection').classList.remove('hidden');
+      document.getElementById('multiplechoice-quiz').classList.add('hidden');
+      document.getElementById('matching-quiz').classList.add('hidden');
+      document.getElementById('quiz-results').classList.add('hidden');
+      document.getElementById('matching-results').classList.add('hidden');
+      document.getElementById('multiplechoice-quiz').children[0].classList.remove('hidden');
+      
+      currentQuestionIndex = 0;
+      userAnswers = [];
+      currentQuizType = null;
+      matchingConnections = {};
+    }
+
+    // Lab Navigation
+    function showLab(labId) {
+      document.querySelectorAll('.lab-content').forEach(lab => lab.classList.add('hidden'));
+      document.getElementById(`lab-${labId}`).classList.remove('hidden');
+      
+      document.querySelectorAll('.lab-tab').forEach(tab => {
+        tab.classList.remove('bg-blue-500', 'text-white');
+        tab.classList.add('bg-white', 'text-gray-700', 'border', 'border-gray-200');
+      });
+      
+      event.currentTarget.classList.remove('bg-white', 'text-gray-700', 'border', 'border-gray-200');
+      event.currentTarget.classList.add('bg-blue-500', 'text-white');
+      
+      // Stop all animations
+      stopMathPendulum();
+      stopSpringPendulum();
+      stopWaveDemo();
+    }
+
+    // Initialize
+    updateMathPendulum();
+    updateSpringPendulum();
+    updateWaveDemo();
+    updateEchoDemo();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9db504c307d0bcaf',t:'MTc3MzM0MTc4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
